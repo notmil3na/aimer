@@ -14,6 +14,9 @@ import { api, getSessionData, updateSessionData } from "../api";
 import { DEMO_USER_DATA, cloneDemoData } from "../demoData.js";
 import { getPendingSaves, hasPendingSaves, queueSave, clearPendingSave, getPendingEntries } from "../utils/offlineQueue.js";
 import { mergeUserData, mergeColumnData } from "../utils/dataMerge.js";
+import { calcNotaFinal, migrateCortes } from "../utils/cursandoGrades.js";
+import { semesterCorteFor } from "../utils/semesterCountdown.js";
+import { isEnglishLetterGrade, PASS_GRADE } from "../utils/gradeHelpers.js";
 import styles from "./Dashboard.module.css";
 import {
   IconSchedule, IconClipboard, IconSemester,
@@ -255,12 +258,12 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
   const [asignacionesData, setAsignacionesData] = useState(guardado?.asignaciones ?? { items: [] });
   const [notasClaseData, setNotasClaseData] = useState(guardado?.notasclase ?? {});
 
-  const persistColumn = useCallback(async (column, data, applyLocal) => {
+  const persistColumn = useCallback(async (column, data, applyLocal, { silent = false } = {}) => {
     applyLocal(data);
     if (column === "malla") setHayMallaGuardada(true);
     if (demoMode) {
       await saveUserData({ [column]: data }, dataVersionRef.current);
-      notify("Cambios guardados solo en esta demostración");
+      if (!silent) notify("Cambios guardados solo en esta demostración");
       return;
     }
     updateSessionData({ [column]: data });
@@ -268,7 +271,7 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
     if (!navigator.onLine) {
       queueSave(column, data, dataVersionRef.current, user.username);
       setPendingCount(Object.keys(getPendingSaves(user.username)).length);
-      notify("Sin conexión: tus cambios quedaron guardados y se sincronizarán al volver.");
+      if (!silent) notify("Sin conexión: tus cambios quedaron guardados y se sincronizarán al volver.");
       return;
     }
 
@@ -276,7 +279,7 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
     if (res.ok) {
       if (res.version) dataVersionRef.current = res.version;
       updateSessionData({ version: dataVersionRef.current, updated_at: res.updatedAt });
-      notify("Cambios guardados");
+      if (!silent) notify("Cambios guardados");
       return;
     }
 
@@ -293,11 +296,11 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
       if (retryRes.ok) {
         if (retryRes.version) dataVersionRef.current = retryRes.version;
         updateSessionData({ version: dataVersionRef.current, updated_at: retryRes.updatedAt });
-        notify("Tus cambios se combinaron con los de tu otro dispositivo.");
+        if (!silent) notify("Tus cambios se combinaron con los de tu otro dispositivo.");
       } else {
         queueSave(column, merged, dataVersionRef.current, user.username);
         setPendingCount(Object.keys(getPendingSaves(user.username)).length);
-        notify("Hubo un conflicto y los cambios se guardaron para reintentar.");
+        if (!silent) notify("Hubo un conflicto y los cambios se guardaron para reintentar.");
       }
       return;
     }
@@ -305,7 +308,7 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
     // Otro error de red o servidor: guardar en cola offline
     queueSave(column, data, dataVersionRef.current, user.username);
     setPendingCount(Object.keys(getPendingSaves(user.username)).length);
-    notify("Sin conexión: tus cambios quedaron guardados y se sincronizarán al volver.");
+    if (!silent) notify("Sin conexión: tus cambios quedaron guardados y se sincronizarán al volver.");
   }, [user.username, notify, demoMode]);
 
   useEffect(() => {
@@ -406,8 +409,93 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
   }, [user.username]);
 
   const saveMalla = useCallback(async (data) => {
-    await persistColumn("malla", data, setMalla);
-  }, [persistColumn]);
+    // Materias que pasan a "aprobada" en este guardado: hay que sacarlas de
+    // todo lo que las trataba como materia en curso y llevar su definitiva a
+    // Notas Generales.
+    const prevById = new Map(malla.flatMap((s) => s.materias).map((m) => [m.id, m]));
+    const aprobadasAhora = data
+      .flatMap((s) => s.materias)
+      .filter((m) => m.estado === "aprobada" && prevById.get(m.id)?.estado !== "aprobada");
+
+    await persistColumn("malla", data, setMalla, { silent: aprobadasAhora.length > 0 });
+    if (aprobadasAhora.length === 0) return;
+
+    const ids = new Set(aprobadasAhora.map((m) => m.id));
+    const corte = semesterCorteFor(calendarioData?.semestre);
+    const semestrePorMateria = new Map();
+    data.forEach((sem) => {
+      if (typeof sem.semestre === "number") {
+        sem.materias.forEach((m) => semestrePorMateria.set(m.id, sem.semestre));
+      }
+    });
+
+    const nuevasNotas = { ...notas };
+    const nuevoCursando = { ...cursandoData };
+    let notasCambiaron = false;
+    let cursandoCambio = false;
+
+    aprobadasAhora.forEach((materia) => {
+      const id = materia.id;
+      const entry = cursandoData[id];
+      if (entry) {
+        delete nuevoCursando[id];
+        cursandoCambio = true;
+      }
+
+      // La definitiva sale de los cortes que el usuario tenía en Semestre actual.
+      const notaFinal = calcNotaFinal(migrateCortes(entry?.cortes));
+      if (notaFinal === null) return;
+
+      const prev = notas[id] || {};
+      const letra = isEnglishLetterGrade(materia, semestrePorMateria.get(id));
+      const valor = letra ? (notaFinal >= PASS_GRADE ? "A" : "I") : notaFinal;
+      const yaTeníaNota = prev.nota !== undefined && prev.nota !== null && prev.nota !== "";
+      if (!yaTeníaNota) {
+        nuevasNotas[id] = { ...prev, nota: valor };
+        notasCambiaron = true;
+      } else if (String(prev.nota) !== String(valor)) {
+        // Si la materia ya se cursó antes, la nueva nota entra como intento
+        // adicional (segundo, tercero, cuarto...) sin borrar el historial.
+        const intentoN = (prev.intentos?.length || 0) + 2;
+        nuevasNotas[id] = {
+          ...prev,
+          intentos: [...(prev.intentos || []), { nota: valor, semestre: corte, intento: intentoN }],
+        };
+        notasCambiaron = true;
+      }
+    });
+
+    const clasesActuales = horarioData?.clases || [];
+    const nuevasClases = clasesActuales.filter((c) => !ids.has(c.materiaId));
+
+    const itemsActuales = asignacionesData?.items || [];
+    const nuevosItems = itemsActuales.filter((it) => !ids.has(it.materiaId));
+
+    const eventosActuales = calendarioData?.eventos || [];
+    const nuevosEventos = eventosActuales.filter((ev) => !ids.has(ev.materiaId));
+
+    if (cursandoCambio) {
+      await persistColumn("cursando", nuevoCursando, setCursandoData, { silent: true });
+    }
+    if (notasCambiaron) {
+      await persistColumn("notas", nuevasNotas, setNotas, { silent: true });
+    }
+    if (nuevasClases.length !== clasesActuales.length) {
+      await persistColumn("horario", { ...horarioData, clases: nuevasClases }, setHorarioData, { silent: true });
+    }
+    if (nuevosItems.length !== itemsActuales.length) {
+      await persistColumn("asignaciones", { ...asignacionesData, items: nuevosItems }, setAsignacionesData, { silent: true });
+    }
+    if (nuevosEventos.length !== eventosActuales.length) {
+      await persistColumn("calendario", { ...calendarioData, eventos: nuevosEventos }, setCalendarioData, { silent: true });
+    }
+
+    notify(
+      aprobadasAhora.length === 1
+        ? `"${aprobadasAhora[0].nombre}" aprobada: horario, semestre y notas actualizados`
+        : `${aprobadasAhora.length} materias aprobadas: horario, semestre y notas actualizados`
+    );
+  }, [malla, notas, cursandoData, horarioData, asignacionesData, calendarioData, persistColumn, notify]);
 
   const saveNotas = useCallback(async (data) => {
     await persistColumn("notas", data, setNotas);

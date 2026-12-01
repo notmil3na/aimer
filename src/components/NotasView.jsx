@@ -149,6 +149,7 @@ function MateriaRow({ mat, semestre, notaData, onChange, materiaColor }) {
                 </div>
                 {intentos.map((it, idx) => (
                   <div key={idx} className={styles.intentoRow}>
+                    <span className={styles.intentoNum}>Intento {it.intento ?? idx + 2}</span>
                     <div className={styles.fieldGroup}>
                       <label htmlFor={`${fieldId}-sem-${idx}`}>Semestre cursado</label>
                       <input
