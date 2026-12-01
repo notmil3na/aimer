@@ -13,8 +13,8 @@ import styles from "./HorarioView.module.css";
 import {
   IconMar, IconCienaga, IconSierra, IconInnovacion, IconBloque, IconHangar, IconVirtual,
   IconLocation, IconTrash, IconExternalLink, IconEdit, IconClose,
-  IconSchedule, IconStar, IconCheck, IconWarning, IconDownload,
-  IconChevronLeft, IconChevronRight
+  IconSchedule, IconStar, IconCheck, IconWarning, IconDownload, IconMore, IconCalendar,
+  IconChevronLeft, IconChevronRight, IconChevronDown
 } from "./Icons";
 import useBodyScrollLock from "../hooks/useBodyScrollLock";
 import HorarioOcrImportModal from "./HorarioOcrImportModal";
@@ -249,15 +249,15 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
 
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
-      <div className={styles.modal} onClick={e=>e.stopPropagation()}>
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="clase-modal-title" onClick={e=>e.stopPropagation()}>
         <div className={styles.modalHeader}>
-          <h3 className={styles.modalTitle}>{editando?"Editar clase":"Nueva clase"}</h3>
-          <button className={styles.modalClose} onClick={onClose}><IconClose size={14} /></button>
+          <h3 id="clase-modal-title" className={styles.modalTitle}>{editando?"Editar clase":"Nueva clase"}</h3>
+          <button className={styles.modalClose} aria-label="Cerrar" onClick={onClose}><IconClose size={14} /></button>
         </div>
         <div className={styles.modalBody}>
           <div className={styles.formField}>
             <label>Materia</label>
-            <select className={styles.select} value={form.materiaId}
+            <select aria-label="Materia" className={styles.select} value={form.materiaId}
               onChange={e=>setForm(f=>({...f,materiaId:e.target.value}))}>
               <option value="">— Selecciona —</option>
               {materiasDisponibles.map(m=>(
@@ -277,34 +277,22 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
           </div>
           <div className={styles.formRow}>
             <div className={styles.formField}>
-              <label>Grupo</label>
-              <input type="text" className={styles.input} value={form.grupo}
-                placeholder="ej: G2" onChange={e=>setForm(f=>({...f,grupo:e.target.value}))} />
-            </div>
-            <div className={styles.formField}>
-              <label>Profesor</label>
-              <input type="text" className={styles.input} value={form.profesor}
-                placeholder="ej: Santiago Navarro" onChange={e=>setForm(f=>({...f,profesor:e.target.value}))} />
-            </div>
-          </div>
-          <div className={styles.formRow}>
-            <div className={styles.formField}>
               <label>Día</label>
-              <select className={styles.select} value={form.dia}
+              <select aria-label="Día" className={styles.select} value={form.dia}
                 onChange={e=>setForm(f=>({...f,dia:e.target.value}))}>
                 {diasActivos.map(id=>{ const d=TODOS_DIAS.find(x=>x.id===id); return <option key={id} value={id}>{d?.label}</option>; })}
               </select>
             </div>
             <div className={styles.formField}>
               <label>Inicio</label>
-              <select className={styles.select} value={form.horaInicio}
+              <select aria-label="Inicio" className={styles.select} value={form.horaInicio}
                 onChange={e=>setForm(f=>({...f,horaInicio:e.target.value}))}>
                 {HORAS_FORM.map(h=><option key={h} value={h}>{h}</option>)}
               </select>
             </div>
             <div className={styles.formField}>
               <label>Fin</label>
-              <select className={styles.select} value={form.horaFin}
+              <select aria-label="Fin" className={styles.select} value={form.horaFin}
                 onChange={e=>setForm(f=>({...f,horaFin:e.target.value}))}>
                 {HORAS_FORM.map(h=><option key={h} value={h}>{h}</option>)}
               </select>
@@ -323,73 +311,74 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
                   </span>
                 </div>
               ))}
-              <div className={styles.conflictHint}>
-                La clase se superpone con lo que ya tienes. Puedes guardarla igual, pero quedará marcada como choque.
-              </div>
             </div>
           )}
 
           {}
-          <div className={styles.formField}>
-            <label>Edificio (opcional)</label>
-            <div className={styles.edificioGrid}>
-              {EDIFICIOS.map(edif=>(
-                <button key={edif.id}
-                  className={`${styles.edificioBtn} ${form.edificio===edif.id?styles.edificioBtnActive:""}`}
-                  onClick={()=>setForm(f=>({...f,edificio:edif.id,lado:"",salon:"",salonLabel:""}))}>
-                  <span>{edif.IconComp ? <edif.IconComp size={14} /> : null}</span><span>{edif.nombre}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          {ed?.lados && (
-            <div className={styles.formField}>
-              <label>Lado</label>
-              <div className={styles.ladoRow}>
-                {ed.lados.map(l=>(
-                  <button key={l}
-                    className={`${styles.ladoBtn} ${form.lado===l?styles.ladoBtnActive:""}`}
-                    onClick={()=>setForm(f=>({...f,lado:l,salon:""}))}>
-                    {l}
-                  </button>
-                ))}
+          <details className={styles.modalDetails}>
+            <summary>Ubicación</summary>
+            <div className={styles.modalDetailsBody}>
+              <div className={styles.formField}>
+                <label>Edificio (opcional)</label>
+                <div className={styles.edificioGrid}>
+                  {EDIFICIOS.map(edif=>(
+                    <button key={edif.id}
+                      className={`${styles.edificioBtn} ${form.edificio===edif.id?styles.edificioBtnActive:""}`}
+                      onClick={()=>setForm(f=>({...f,edificio:edif.id,lado:"",salon:"",salonLabel:""}))}>
+                      <span>{edif.IconComp ? <edif.IconComp size={14} /> : null}</span><span>{edif.nombre}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
-          {form.edificio && (
-            <div className={styles.formField}>
-              <label>Salón</label>
-              <div className={styles.salonGrid}>
-                {[...(ed?.salones||[]), ...(customSalones[form.edificio]||[])].map(s=>(
-                  <button key={s}
-                    className={`${styles.salonBtn} ${form.salon===s?styles.salonBtnActive:""}`}
-                    onClick={()=>setForm(f=>({...f,salon:s,salonLabel:""}))}>
-                    {s}
-                  </button>
-                ))}
-              </div>
-              {OTRO_SALON_IDS.includes(form.edificio) && (
-                <div className={styles.otroSalonRow}>
-                  <input type="text" className={styles.input} value={otroValue}
-                    placeholder="Escribe el número o nombre del salón/lab…"
-                    onChange={e=>setOtroValue(e.target.value)}
-                    onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); commitOtro(1); } }} />
-                  <button type="button" className={styles.btnSecondary} onClick={()=>commitOtro(1)}>+ Agregar</button>
+              {ed?.lados && (
+                <div className={styles.formField}>
+                  <label>Lado</label>
+                  <div className={styles.ladoRow}>
+                    {ed.lados.map(l=>(
+                      <button key={l}
+                        className={`${styles.ladoBtn} ${form.lado===l?styles.ladoBtnActive:""}`}
+                        onClick={()=>setForm(f=>({...f,lado:l,salon:""}))}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
-          )}
-          {!form.edificio && (
-            <div className={styles.formField}>
-              <label>Lugar personalizado (opcional)</label>
-              <input type="text" className={styles.input} value={form.salonLabel}
-                placeholder="Edificio, salón o enlace virtual"
-                onChange={e=>setForm(f=>({...f,salonLabel:e.target.value}))} />
-            </div>
-          )}
-          {salonLabel && <div className={styles.salonPreview}><IconLocation size={12} /> {salonLabel}</div>}
+              {form.edificio && (
+                <div className={styles.formField}>
+                  <label>Salón</label>
+                  <div className={styles.salonGrid}>
+                    {[...(ed?.salones||[]), ...(customSalones[form.edificio]||[])].map(s=>(
+                      <button key={s}
+                        className={`${styles.salonBtn} ${form.salon===s?styles.salonBtnActive:""}`}
+                        onClick={()=>setForm(f=>({...f,salon:s,salonLabel:""}))}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  {OTRO_SALON_IDS.includes(form.edificio) && (
+                    <div className={styles.otroSalonRow}>
+                      <input type="text" className={styles.input} value={otroValue}
+                        placeholder="Escribe el número o nombre del salón/lab…"
+                        onChange={e=>setOtroValue(e.target.value)}
+                        onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); commitOtro(1); } }} />
+                      <button type="button" className={styles.btnSecondary} onClick={()=>commitOtro(1)}>+ Agregar</button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!form.edificio && (
+                <div className={styles.formField}>
+                  <label>Lugar personalizado (opcional)</label>
+                  <input type="text" aria-label="Lugar personalizado" className={styles.input} value={form.salonLabel}
+                    placeholder="Edificio, salón o enlace virtual"
+                    onChange={e=>setForm(f=>({...f,salonLabel:e.target.value}))} />
+                </div>
+              )}
+              {salonLabel && <div className={styles.salonPreview}><IconLocation size={12} /> {salonLabel}</div>}
 
-          {}
+            </div>
+          </details>
           <div className={styles.formField}>
             <label>
               <input type="checkbox" checked={form.segundoDiaActivo}
@@ -402,7 +391,7 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
             <div className={styles.formRow}>
               <div className={styles.formField}>
                 <label>Día 2</label>
-                <select className={styles.select} value={form.dia2}
+                <select aria-label="Segundo día" className={styles.select} value={form.dia2}
                   onChange={e=>setForm(f=>({...f,dia2:e.target.value}))}>
                   <option value="">—</option>
                   {diasActivos.filter(d=>d!==form.dia).map(id=>{
@@ -413,14 +402,14 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
               </div>
               <div className={styles.formField}>
                 <label>Inicio</label>
-                <select className={styles.select} value={form.horaInicio2}
+                <select aria-label="Inicio del segundo día" className={styles.select} value={form.horaInicio2}
                   onChange={e=>setForm(f=>({...f,horaInicio2:e.target.value}))}>
                   {HORAS_FORM.map(h=><option key={h} value={h}>{h}</option>)}
                 </select>
               </div>
               <div className={styles.formField}>
                 <label>Fin</label>
-                <select className={styles.select} value={form.horaFin2}
+                <select aria-label="Fin del segundo día" className={styles.select} value={form.horaFin2}
                   onChange={e=>setForm(f=>({...f,horaFin2:e.target.value}))}>
                   {HORAS_FORM.map(h=><option key={h} value={h}>{h}</option>)}
                 </select>
@@ -479,7 +468,7 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
             {!form.edificio2 && (
               <div className={styles.formField}>
                 <label>Lugar personalizado día 2 (opcional)</label>
-                <input type="text" className={styles.input} value={form.salonLabel2}
+                <input type="text" aria-label="Lugar personalizado del segundo día" className={styles.input} value={form.salonLabel2}
                   placeholder="Edificio, salón o enlace virtual"
                   onChange={e=>setForm(f=>({...f,salonLabel2:e.target.value}))} />
               </div>
@@ -487,11 +476,28 @@ function ClaseModal({ materiasDisponibles, allMaterias, existingClases, editIdxS
             {salonLabel2 && <div className={styles.salonPreview}><IconLocation size={12} /> {salonLabel2}</div>}
           </>)}
 
-          <div className={styles.formField}>
-            <label>Notas (opcional)</label>
-            <input type="text" className={styles.input} value={form.notas}
-              placeholder="ej: Traer portátil..." onChange={e=>setForm(f=>({...f,notas:e.target.value}))} />
-          </div>
+          <details className={styles.modalDetails}>
+            <summary>Más opciones</summary>
+            <div className={styles.modalDetailsBody}>
+              <div className={styles.formRow}>
+                <div className={styles.formField}>
+                  <label>Grupo</label>
+                  <input type="text" aria-label="Grupo" className={styles.input} value={form.grupo}
+                    onChange={e=>setForm(f=>({...f,grupo:e.target.value}))} />
+                </div>
+                <div className={styles.formField}>
+                  <label>Profesor</label>
+                  <input type="text" aria-label="Profesor" className={styles.input} value={form.profesor}
+                    onChange={e=>setForm(f=>({...f,profesor:e.target.value}))} />
+                </div>
+              </div>
+              <div className={styles.formField}>
+                <label>Notas (opcional)</label>
+                <input type="text" aria-label="Notas" className={styles.input} value={form.notas}
+                  onChange={e=>setForm(f=>({...f,notas:e.target.value}))} />
+              </div>
+            </div>
+          </details>
         </div>
         <div className={styles.modalFooter}>
           {editando && <button className={styles.deleteBtn} onClick={onDelete}><IconTrash size={12} /> Eliminar</button>}
@@ -541,9 +547,18 @@ function ClaseBloque({ clase, materia, color, horaStart, duracion, onClick, isCo
     setLineasSalon(caben < naturales ? Math.max(caben, 0) : null);
   });
 
+  const diaLabel = TODOS_DIAS.find(d => d.id === clase.dia)?.label || "";
+  const ariaLabel = [
+    materia?.nombre || clase.materiaId,
+    clase.grupo ? `grupo ${clase.grupo}` : "",
+    diaLabel,
+    `${toViewHora(clase.horaInicio)} a ${toViewHora(clase.horaFin)}`,
+    clase.salonLabel ? `salón ${clase.salonLabel}` : "",
+  ].filter(Boolean).join(", ");
+
   return (
-    <div className={`${styles.claseBloque} ${isConflict?styles.claseBloqueConflict:""}`}
-      style={{top,height,"--clase-color":color}} onClick={onClick}
+    <button type="button" className={`${styles.claseBloque} ${isConflict?styles.claseBloqueConflict:""}`}
+      style={{top,height,"--clase-color":color}} onClick={onClick} aria-label={ariaLabel}
       title={`${materia?.id||clase.materiaId}${clase.grupo?` - ${clase.grupo}`:""}${clase.profesor?` · ${clase.profesor}`:""} | ${toViewHora(clase.horaInicio)}–${toViewHora(clase.horaFin)} | ${clase.salonLabel||""}`}>
       <div className={styles.claseBloqueContent} ref={contenidoRef}>
         <span className={styles.claseId}>{materia?.id||clase.materiaId}{clase.grupo ? ` - ${clase.grupo}` : ""}</span>
@@ -563,7 +578,7 @@ function ClaseBloque({ clase, materia, color, horaStart, duracion, onClick, isCo
           </span>
         )}
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -701,23 +716,19 @@ function TransferConfirmModal({ nombre, onEnrollMaterias, onCancel, onConfirm })
   useBodyScrollLock();
   return (
     <div className={styles.modalOverlay} onClick={onCancel}>
-      <div className={styles.modal} onClick={e=>e.stopPropagation()}>
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="transfer-modal-title" onClick={e=>e.stopPropagation()}>
         <div className={styles.modalHeader}>
-          <h3 className={styles.modalTitle}>Transferir a horario</h3>
-          <button className={styles.modalClose} onClick={onCancel}><IconClose size={14} /></button>
+          <h3 id="transfer-modal-title" className={styles.modalTitle}>Reemplazar mi horario</h3>
+          <button className={styles.modalClose} aria-label="Cerrar" onClick={onCancel}><IconClose size={14} /></button>
         </div>
         <div className={styles.modalBody}>
-          <p>
-            <strong>"{nombre}"</strong> se convertirá en tu <strong>horario de este semestre</strong> (pestaña "Mi horario").
-          </p>
-          <p style={{color:"var(--text-muted)",fontSize:13}}>
-            Esto reemplaza el contenido actual de "Mi horario"
-            {onEnrollMaterias ? " y marca las materias de esta opción como \"Cursando\"." : "."}
+          <p><strong>{nombre}</strong> reemplazará tu horario actual.
+            {onEnrollMaterias && ' Sus materias quedarán como "Cursando".'}
           </p>
         </div>
         <div className={styles.modalFooter}>
           <button className={styles.btnSecondary} onClick={onCancel}>Cancelar</button>
-          <button className={styles.btnPrimary} onClick={onConfirm}>Sí, transferir</button>
+          <button className={styles.btnPrimary} onClick={onConfirm}>Reemplazar horario</button>
         </div>
       </div>
     </div>
@@ -997,52 +1008,155 @@ function PlanificadorView({ malla, planData, onSavePlan, user, onNotify, mainDia
   );
 }
 
-function HoyWidget({ horarioData, malla }) {
+function parseFechaLocal(iso) {
+  if (!iso) return null;
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function fechaRelativa(fecha, hoy) {
+  if (!fecha) return "";
+  const dias = Math.round((fecha - hoy) / 86400000);
+  if (dias === 0) return "hoy";
+  if (dias === 1) return "mañana";
+  return fecha.toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
+}
+
+function HoyCard({ horarioData, malla, asignaciones, onOpenAsignaciones }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(id);
+  }, []);
+
   const colorMap = useMemo(
     () => buildColorMap(malla.flatMap((s) => s.materias).filter((m) => m.estado === "cursando")),
     [malla]
   );
-  const today = new Date();
-  const diaKey = HOY_DIA_MAP[today.getDay()];
-  if (diaKey === "D" || diaKey === "S") return null;
-  const claseHoy = (horarioData?.clases || [])
-    .filter(c => c.dia === diaKey)
+  const materiaMap = useMemo(() => {
+    const all = malla.flatMap((s) => s.materias);
+    return Object.fromEntries(all.map((m) => [m.id, m]));
+  }, [malla]);
+
+  const clases = horarioData?.clases || [];
+  const diaKey = HOY_DIA_MAP[now.getDay()];
+  const nowH = now.getHours() + now.getMinutes() / 60;
+
+  const clasesHoy = clases
+    .filter((c) => c.dia === diaKey)
     .sort((a, b) => parseHoraNum(a.horaInicio) - parseHoraNum(b.horaInicio));
-  if (claseHoy.length === 0) return null;
-  const allMaterias = malla.flatMap(s => s.materias);
-  const materiaMap = Object.fromEntries(allMaterias.map(m => [m.id, m]));
+
+  const enCurso = clasesHoy.find(
+    (c) => parseHoraNum(c.horaInicio) <= nowH && nowH < parseHoraNum(c.horaFin)
+  );
+  const proximaHoy = clasesHoy.find((c) => parseHoraNum(c.horaInicio) > nowH);
+  const destacada = enCurso || proximaHoy || null;
+
+  // Si ya no queda nada hoy (o es fin de semana), busca la siguiente clase de la semana.
+  let proximaOtroDia = null;
+  if (!destacada) {
+    for (let offset = 1; offset <= 7 && !proximaOtroDia; offset++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      const key = HOY_DIA_MAP[d.getDay()];
+      const delDia = clases
+        .filter((c) => c.dia === key)
+        .sort((a, b) => parseHoraNum(a.horaInicio) - parseHoraNum(b.horaInicio));
+      if (delDia.length) proximaOtroDia = { clase: delDia[0], fecha: d };
+    }
+  }
+
+  const hoyDia = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const proximaEntrega = (asignaciones?.items || [])
+    .filter((it) => !it.completada)
+    .map((it) => ({ it, fecha: parseFechaLocal(it.fechaExamen || it.fechaEntrega || it.fechaFin) }))
+    .filter(({ fecha }) => fecha && fecha >= hoyDia)
+    .sort((a, b) => a.fecha - b.fecha)[0] || null;
+
+  const materiaDestacada = destacada ? materiaMap[destacada.materiaId] : null;
+  const minutos = destacada && !enCurso
+    ? Math.round((parseHoraNum(destacada.horaInicio) - nowH) * 60)
+    : null;
+  const estadoTexto = enCurso
+    ? "Ahora"
+    : minutos !== null && minutos <= 60
+      ? `En ${Math.max(1, minutos)} min`
+      : "Después";
+  const fechaTexto = now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+
   return (
-    <div className={styles.hoyWidget}>
-      <div className={styles.hoyList}>
-        {claseHoy.map((clase, i) => {
-          const mat = materiaMap[clase.materiaId];
-          return (
-            <div key={i} className={styles.hoyItem}>
-              <span className={styles.hoyTime}
-                style={{ "--clase-color": colorMap[clase.materiaId] || "var(--accent)" }}>
-                {toViewHora(clase.horaInicio)}
-              </span>
-              <div className={styles.hoyInfo}>
-                <div className={styles.hoyTitleRow}>
-                  <span className={styles.hoyMateriaId}>{clase.materiaId}</span>
-                  {clase.grupo && <span className={styles.hoyGrupo}>{clase.grupo}</span>}
-                </div>
-                <span className={styles.hoyMateriaNombre}>{mat?.nombre || clase.materiaId}</span>
-                <span className={styles.hoyHora}>{toViewHora(clase.horaInicio)} – {toViewHora(clase.horaFin)}</span>
-                <span className={styles.hoySalon}>
-                  <IconLocation size={11} />
-                  <span className={styles.hoySalonTexto}>{clase.salonLabel || "Sin salón"}</span>
-                </span>
-              </div>
-            </div>
-          );
-        })}
+    <section className={styles.hoyCard} style={{ borderRadius: 8 }} aria-label="Tu día">
+      <div className={styles.hoyTop}>
+        <span className={styles.hoyEyebrow}>Hoy · {fechaTexto}</span>
+        {clasesHoy.length > 0 && (
+          <span className={styles.hoyCount}>
+            {clasesHoy.length} {clasesHoy.length === 1 ? "clase" : "clases"}
+          </span>
+        )}
       </div>
-    </div>
+
+      {destacada ? (
+        <div className={styles.hoyMain}>
+          <span
+            className={styles.hoyTime}
+            style={{ borderRadius: 6, "--clase-color": colorMap[destacada.materiaId] || "var(--accent)" }}
+          >
+            {toViewHora(destacada.horaInicio)}
+          </span>
+          <div className={styles.hoyInfo}>
+            <div className={styles.hoyTitleRow}>
+              <span className={styles.hoyMateriaId}>{destacada.materiaId}</span>
+              {destacada.grupo && <span className={styles.hoyGrupo}>{destacada.grupo}</span>}
+              <span className={styles.hoyEstado}>{estadoTexto}</span>
+            </div>
+            <span className={styles.hoyMateriaNombre}>
+              {materiaDestacada?.nombre || destacada.materiaId}
+            </span>
+            <span className={styles.hoyMeta}>
+              {toViewHora(destacada.horaInicio)} – {toViewHora(destacada.horaFin)}
+              {" · "}
+              {destacada.salonLabel || "Sin salón"}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.hoyMain}>
+          <div className={styles.hoyInfo}>
+            <span className={styles.hoyMateriaNombre}>
+              {clasesHoy.length > 0 ? "Ya terminaste tus clases de hoy" : "No tienes clases hoy"}
+            </span>
+            <span className={styles.hoyMeta}>
+              {proximaOtroDia
+                ? `Tu próxima clase: ${proximaOtroDia.fecha.toLocaleDateString("es-CO", { weekday: "long" })} ${toViewHora(proximaOtroDia.clase.horaInicio)} · ${proximaOtroDia.clase.materiaId}`
+                : "Aún no tienes clases en tu horario"}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {proximaEntrega && (
+        <button
+          type="button"
+          className={styles.hoyEntrega}
+          style={{ borderRadius: 6 }}
+          onClick={onOpenAsignaciones}
+          disabled={!onOpenAsignaciones}
+        >
+          <IconCalendar size={12} />
+          <span className={styles.hoyEntregaTexto}>
+            Próxima entrega {fechaRelativa(proximaEntrega.fecha, hoyDia)} ·{" "}
+            {proximaEntrega.it.titulo || proximaEntrega.it.tipo || "Asignación"}
+          </span>
+          {proximaEntrega.it.materiaId && (
+            <span className={styles.hoyEntregaMateria}>{proximaEntrega.it.materiaId}</span>
+          )}
+        </button>
+      )}
+    </section>
   );
 }
 
-export default function HorarioView({ malla, horarioData, planData, onSave, onSavePlan, user, onNotify, onEnrollMaterias }) {
+export default function HorarioView({ malla, horarioData, planData, onSave, onSavePlan, user, onNotify, onEnrollMaterias, asignaciones, onOpenAsignaciones }) {
   const [mode, setMode] = useState("horario");
   const [data, setData] = useState(horarioData || {dias:["L","M","X","J","V"],clases:[]});
   const [showModal, setShowModal] = useState(false);
@@ -1055,7 +1169,25 @@ export default function HorarioView({ malla, horarioData, planData, onSave, onSa
   const [dragHover, setDragHover] = useState(null);
   const [touchDrag, setTouchDrag] = useState(null);
   const [touchPos, setTouchPos] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     setData(horarioData || {dias:["L","M","X","J","V"],clases:[]});
@@ -1065,14 +1197,21 @@ export default function HorarioView({ malla, horarioData, planData, onSave, onSa
   const materiasActuales = useMemo(() => allMaterias.filter((m) => m.estado === "cursando"), [allMaterias]);
   const colorMap = useMemo(() => buildColorMap(materiasActuales), [materiasActuales]);
 
+  const guardarDias = (dias) => {
+    const updated = { ...data, dias };
+    setData(updated);
+    onSave(updated);
+    onNotify?.("Días actualizados");
+  };
+
   const toggleDia = (id) => {
     const dias = data.dias.includes(id)
       ? data.dias.filter(d=>d!==id)
       : [...data.dias,id].sort((a,b)=>TODOS_DIAS.findIndex(x=>x.id===a)-TODOS_DIAS.findIndex(x=>x.id===b));
-    const updated={...data,dias};
-    setData(updated); onSave(updated);
-    onNotify?.("Días actualizados");
+    guardarDias(dias);
   };
+
+  const restablecerDias = () => guardarDias(["L", "M", "X", "J", "V"]);
 
   const handleAddClase = (clase) => {
     const nuevasClases=clase?.clases||[];
@@ -1297,28 +1436,51 @@ export default function HorarioView({ malla, horarioData, planData, onSave, onSa
   return (
     <div className={styles.wrap}>
       {}
-      <HoyWidget horarioData={data} malla={malla} />
+      <HoyCard
+        horarioData={data}
+        malla={malla}
+        asignaciones={asignaciones}
+        onOpenAsignaciones={onOpenAsignaciones}
+      />
 
       {}
-      <div className={styles.header}>
-        <div>
+      <div className={styles.header} style={{ background: 'none', boxShadow: 'none', border: 0, borderRadius: 0, backdropFilter: 'none', padding: '0 0 4px', marginBottom: 16 }}>
+        <div className={styles.headerInfo}>
           <h2 className={styles.title}>Horario</h2>
           <p className={styles.subtitle}>Semestre actual · {materiasActuales.length} materias</p>
         </div>
         <div className={styles.headerActions}>
-          <button className={styles.exportBtn} onClick={()=>setShowExport(true)}>
-            <IconDownload size={13} /> Exportar
-          </button>
           {mode==="horario" && (
             <button className={styles.addBtn} onClick={()=>{ setEditando(null); setModalPrefill(null); setShowModal(true); }}>
               + Añadir clase
             </button>
           )}
-          {mode==="horario" && (
-            <button className={styles.exportBtn} onClick={()=>setShowOcrImport(true)}>
-              <IconSchedule size={13} /> Importar desde imagen
+          <div className={styles.menuWrap} ref={menuRef}>
+            <button
+              type="button"
+              className={styles.menuBtn}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="Más acciones del horario"
+              onClick={()=>setMenuOpen(v=>!v)}
+            >
+              <IconMore size={16} />
             </button>
-          )}
+            {menuOpen && (
+              <div className={styles.menu} role="menu">
+                <button type="button" role="menuitem" className={styles.menuItem}
+                  onClick={()=>{ setMenuOpen(false); setShowExport(true); }}>
+                  <IconDownload size={13} /> Exportar horario
+                </button>
+                {mode==="horario" && (
+                  <button type="button" role="menuitem" className={styles.menuItem}
+                    onClick={()=>{ setMenuOpen(false); setShowOcrImport(true); }}>
+                    <IconSchedule size={13} /> Importar desde imagen
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1333,21 +1495,28 @@ export default function HorarioView({ malla, horarioData, planData, onSave, onSa
             </button>
           ))}
         </div>
+        {mode==="horario" && (
+          <details className={styles.diasPopWrap}>
+            <summary className={styles.diaBtn} style={{ borderRadius: 6, minHeight: 34, alignContent: "center" }}>
+              Días visibles · {data.dias.length}
+            </summary>
+            <div className={styles.diasPop} style={{ borderRadius: 8 }}>
+              <div role="group" aria-label="Días visibles" style={{ display: "grid", gap: 2 }}>
+                {TODOS_DIAS.map(d => (
+                  <label key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 32, fontSize: 13, cursor: "pointer" }}>
+                    <input type="checkbox" checked={data.dias.includes(d.id)} onChange={() => toggleDia(d.id)} style={{ accentColor: "var(--accent-border)" }} />
+                    {d.label}
+                  </label>
+                ))}
+              </div>
+              <button type="button" className={styles.diasReset} onClick={restablecerDias}>Restablecer lunes a viernes</button>
+            </div>
+          </details>
+        )}
       </div>
 
       {}
       {mode==="horario" && (<>
-        <div className={styles.diasRow}>
-          <span className={styles.diasLabel}>Días activos:</span>
-          {TODOS_DIAS.map(d=>(
-            <button key={d.id}
-              className={`${styles.diaBtn} ${data.dias.includes(d.id)?styles.diaBtnActive:""}`}
-              onClick={()=>toggleDia(d.id)}>
-              {d.label}
-            </button>
-          ))}
-        </div>
-
         {materiasActuales.length>0 && (
           <div className={styles.legendRow} onDragOver={e=>e.preventDefault()} onDrop={e=>e.preventDefault()}>
             <span className={styles.legendDragHint}>

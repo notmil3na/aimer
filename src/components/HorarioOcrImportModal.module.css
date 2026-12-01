@@ -6,9 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: rgba(8, 8, 12, .56);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.36);
 }
 
 .dialog {
@@ -21,14 +19,10 @@
   border-radius: 24px;
   background: var(--modal-bg);
   color: var(--modal-text);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, .3);
-  animation: enter .2s ease-out;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+
 }
 
-@keyframes enter {
-  from { opacity: 0; transform: translateY(12px) scale(.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 
 .header {
   display: flex;
@@ -37,23 +31,13 @@
   gap: 20px;
   padding: 22px 26px 18px;
   border-bottom: 1px solid var(--modal-border);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--modal-bg2)), var(--modal-bg2));
 }
 
-.eyebrow {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--accent-text);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
 
 .header h2 {
   color: var(--modal-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: clamp(22px, 4vw, 28px);
   font-weight: 500;
 }
 
@@ -82,7 +66,7 @@
   overscroll-behavior: contain;
 }
 
-.intro, .privacy, .reviewIntro span, .enrollWarning {
+.privacy, .reviewIntro span {
   color: var(--modal-muted);
   font-size: 13px;
   line-height: 1.55;
@@ -113,7 +97,6 @@
 }
 .fileTitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--modal-text); font-size: 13px; font-weight: 700; }
 .fileTitle b { color: var(--accent-text); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; }
-.fileHelper { color: var(--modal-muted); font-size: 10px; line-height: 1.35; }
 .fileHint { overflow: hidden; color: var(--modal-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .privacy { margin-top: -3px; font-size: 11px; }
 
@@ -169,7 +152,6 @@
 .enrollToggle { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid var(--modal-border); border-radius: 13px; background: var(--modal-bg2); color: var(--modal-muted); font-size: 11px; line-height: 1.5; cursor: pointer; }
 .enrollToggle input { margin-top: 2px; accent-color: var(--accent); }
 .enrollToggle strong { color: var(--modal-text); }
-.enrollWarning { margin-top: -8px; padding-left: 26px; font-size: 10px; }
 .retake { align-self: flex-start; padding: 4px 0; border: 0; background: transparent; color: var(--accent-text); font: 600 11px var(--font-body); cursor: pointer; }
 .retake:hover { text-decoration: underline; }
 
@@ -178,7 +160,7 @@
 .footer button:hover:not(:disabled) { transform: translateY(-1px); }
 .footer button:disabled { opacity: .48; cursor: not-allowed; }
 .cancel { background: var(--modal-bg2); color: var(--modal-muted); }
-.primary { border-color: transparent !important; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--accent-ink); }
+.primary { border-color: transparent !important; background: var(--accent); color: var(--accent-ink); }
 
 @media (max-width: 560px) {
   .overlay { align-items: flex-end; padding: max(8px, env(safe-area-inset-top)) 8px 0; }

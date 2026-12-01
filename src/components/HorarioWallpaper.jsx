@@ -390,11 +390,8 @@ export default function HorarioWallpaper({ user, horarioData, malla, onClose, on
         <div className={styles.modalHeader}>
           <div>
             <h3 id="modal-wallpaper-title" className={styles.modalTitle}>Descargar fondo de pantalla</h3>
-            <p className={styles.modalSub}>
-              Tu horario semanal estilo widget de lock screen. Personaliza colores y formato.
-            </p>
           </div>
-          <button className={styles.modalClose} onClick={onClose}><IconClose size={14} /></button>
+          <button className={styles.modalClose} aria-label="Cerrar" onClick={onClose}><IconClose size={14} /></button>
         </div>
 
         <div className={styles.body}>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from "react";
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from "react";
 import styles from "./AsignacionesView.module.css";
 import {
   IconExamen, IconQuiz, IconTarea, IconProyecto, IconForo, IconLaboratorio, IconInforme, IconTaller, IconClose, IconEdit, IconTrash, IconClipboard, IconCheck, IconChevronUp, IconChevronDown, IconEye, IconArrowLeft
@@ -12,6 +12,7 @@ import useBodyScrollLock from "../hooks/useBodyScrollLock";
 const CalendarioView = lazy(() => import("./CalendarioView"));
 
 const NOTA_PASS_PCT = 0.6;
+const pointsFormat = new Intl.NumberFormat("es-CO");
 
 const MESES_CORTOS = ["","Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 
@@ -79,6 +80,10 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
   const mat = allMaterias.find(m => m.id === item.materiaId);
   const isExamenQuiz = item.tipo === "examen" || item.tipo === "quiz";
   const status = getAssignmentStatus(item);
+  const hasGrade = item.nota != null && item.nota !== "";
+  const maxPoints = Number(item.valoracion);
+  const hasMaxPoints = Number.isFinite(maxPoints) && maxPoints > 0;
+  const gradeTone = (Number(item.nota) / (maxPoints || 100)) >= NOTA_PASS_PCT ? APPROVED_GREEN : "#e07070";
   const dueIso = item.fechaExamen || item.fechaEntrega || item.fechaFin;
   useEffect(() => {
     setGradeDraft(item.nota ?? "");
@@ -144,7 +149,7 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
   const temasTotal = (item.temas || []).length;
 
   return (
-    <div className={`${styles.card} ${item.nota ? styles.cardGraded : ""} ${item.completada ? styles.cardCompleted : ""}`} style={{ "--card-color": info.color }}>
+    <div className={`${styles.card} ${hasGrade ? styles.cardGraded : ""} ${item.completada ? styles.cardCompleted : ""}`} style={{ "--card-color": info.color }}>
       <div className={styles.cardHeader} onClick={() => setExpanded(v => !v)}>
         <div className={styles.cardBody}>
           <div className={styles.cardTop}>
@@ -163,10 +168,13 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
           </div>
         </div>
         <div className={styles.cardRight}>
-          {item.nota !== undefined && item.nota !== null ? (
-            <span className={styles.cardNota} style={{ color: (item.nota / (Number(item.valoracion) || 100)) >= NOTA_PASS_PCT ? APPROVED_GREEN : "#e07070" }}>
-              {item.nota}
-              <span className={styles.cardNotaMax}>/{item.valoracion || "?"}</span>
+          {hasGrade ? (
+            <span className={styles.cardNota}>
+              <span className={styles.cardNotaLabel}>Nota</span>
+              <span className={styles.cardNotaScore}>
+                <strong>{pointsFormat.format(item.nota)}</strong>{" "}
+                <span className={styles.cardNotaMax}>{hasMaxPoints ? `de ${pointsFormat.format(maxPoints)} pts` : "pts"}</span>
+              </span>
             </span>
           ) : (
             <span className={styles.cardPendiente}>Pendiente</span>
@@ -177,7 +185,7 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
 
       {expanded && (
         <div className={styles.cardExpanded}>
-          <div className={styles.gradeRow} style={{ "--grade-tone": item.nota === undefined || item.nota === null ? info.color : (item.nota / (Number(item.valoracion) || 100)) >= NOTA_PASS_PCT ? APPROVED_GREEN : "#e07070" }}>
+          <div className={styles.gradeRow} style={{ "--grade-tone": hasGrade ? gradeTone : info.color }}>
             <div className={styles.formField}>
               <label htmlFor={`grade-${item.id}`}>Nota</label>
               <div className={styles.gradeInputWrap}>
@@ -190,7 +198,7 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
                 <span className={styles.gradeDenominator}>de {item.valoracion || "?"} pts</span>
               </div>
             </div>
-            {item.nota !== undefined && item.nota !== null && (
+            {hasGrade && (
               <div className={styles.gradeBadge}>
                 <span>Equivalencia</span>
                 <strong>{(item.nota / (Number(item.valoracion) || 100) * 5).toFixed(2)}<small> / 5.0</small></strong>
@@ -227,8 +235,8 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
           )}
 
           <div className={styles.cardActions}>
-            <button className={styles.editBtn} onClick={() => onEdit(item.id)}><IconEdit size={11} /> Editar</button>
-            <button className={styles.deleteBtn} onClick={() => onDelete(item.id)}><IconTrash size={11} /> Eliminar</button>
+            <button type="button" className={styles.editBtn} onClick={() => onEdit(item.id)}><IconEdit size={15} /> Editar</button>
+            <button type="button" className={styles.deleteBtn} onClick={() => onDelete(item.id)}><IconTrash size={15} /> Eliminar</button>
           </div>
         </div>
       )}
@@ -239,6 +247,7 @@ function AsignacionCard({ item, allMaterias, onUpdate, onDelete, onEdit, onSyncC
 export default function AsignacionesView({ malla, asignacionesData, onSave, cursandoData, onSaveCursando, calendarioData, onSaveCalendario }) {
   const [filterTipo, setFilterTipo] = useState("todos");
   const [filterMateria, setFilterMateria] = useState("todas");
+  const hasFilters = filterTipo !== "todos" || filterMateria !== "todas";
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [showCompleted, setShowCompleted] = useState(true);
@@ -367,7 +376,6 @@ export default function AsignacionesView({ malla, asignacionesData, onSave, curs
     <div className={styles.wrap}>
       <div className={styles.header}>
         <div className={styles.headerIntro}>
-          {!showCalendar && <span className={styles.headerBadge}><IconClipboard size={13} /> Gestor de tareas</span>}
           <div className={styles.titleRow}>
             <h2 className={styles.title}>{showCalendar ? "Calendario" : "Asignaciones"}</h2>
             <button
@@ -379,7 +387,7 @@ export default function AsignacionesView({ malla, asignacionesData, onSave, curs
               {showCalendar ? "Ver asignaciones" : "Ver calendario"}
             </button>
           </div>
-          {!showCalendar && <p className={styles.subtitle}>{items.length} asignación{items.length !== 1 ? "es" : ""}</p>}
+          {!showCalendar && <p className={styles.subtitle}>{items.length} {items.length === 1 ? "asignación" : "asignaciones"}</p>}
         </div>
         {!showCalendar && (
           <div className={styles.headerActions}>
@@ -401,35 +409,53 @@ export default function AsignacionesView({ malla, asignacionesData, onSave, curs
         </Suspense>
       ) : (
       <>
-      <div className={styles.filters}>
+      <div className={styles.filters} role="group" aria-label="Filtros de asignaciones">
         <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Tipo:</span>
-          <div className={styles.filterBtns}>
-            <button className={`${styles.filterBtn} ${filterTipo === "todos" ? styles.filterBtnActive : ""}`}
-              onClick={() => setFilterTipo("todos")}>Todos</button>
+          <span className={styles.filterLabel}>Tipo</span>
+          <select
+            aria-label="Tipo"
+            className={`${styles.filterSelect} ${styles.filterTypeSelect}`}
+            value={filterTipo}
+            onChange={e => setFilterTipo(e.target.value)}
+          >
+            <option value="todos">Todos</option>
+            {Object.entries(TIPO_INFO).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
+          </select>
+          <div className={styles.filterBtns} role="group" aria-label="Tipo">
+            <button type="button" className={styles.filterBtn}
+              aria-pressed={filterTipo === "todos"} onClick={() => setFilterTipo("todos")}>Todos</button>
             {Object.entries(TIPO_INFO).map(([key, val]) => (
-                <button key={key} className={`${styles.filterBtn} ${filterTipo === key ? styles.filterBtnActive : ""}`}
-                  style={{ "--f-color": val.color }}
-                  onClick={() => setFilterTipo(key)}>
-                  <val.Icon size={10} /> {val.label}
-                </button>
+              <button key={key} type="button" className={styles.filterBtn}
+                aria-pressed={filterTipo === key} onClick={() => setFilterTipo(key)}>
+                <val.Icon size={14} /> {val.label}
+              </button>
             ))}
           </div>
         </div>
-        <div className={styles.filterGroup}>
-          <span className={styles.filterLabel}>Materia:</span>
+        <label className={styles.filterGroup}>
+          <span className={styles.filterLabel}>Materia</span>
           <select className={styles.filterSelect} value={filterMateria} onChange={e => setFilterMateria(e.target.value)}>
             <option value="todas">Todas</option>
             {cursandoMaterias.map(m => <option key={m.id} value={m.id}>{m.id} - {m.nombre}</option>)}
           </select>
-        </div>
+        </label>
       </div>
 
       {filteredItems.length === 0 && completedCount === 0 && (
         <div className={styles.emptyState}>
           <span className={styles.emptyIcon}><IconClipboard size={32} /></span>
-          <p>No hay asignaciones {filterTipo !== "todos" || filterMateria !== "todas" ? "con estos filtros" : "todavía"}</p>
-          <p>Toca <strong>+ Asignación</strong> para crear la primera.</p>
+          <h3 className={styles.emptyTitle}>{hasFilters ? "No hay asignaciones con estos filtros" : "Tu semestre empieza aquí"}</h3>
+          {!hasFilters && <p>Anota tu primera entrega o evaluación para tenerla a mano.</p>}
+          <button type="button" className={styles.emptyAction} onClick={() => {
+            if (hasFilters) {
+              setFilterTipo("todos");
+              setFilterMateria("todas");
+            } else {
+              setShowModal(true);
+            }
+          }}>
+            {hasFilters ? "Limpiar filtros" : "Añadir asignación"}
+          </button>
         </div>
       )}
 
@@ -452,7 +478,8 @@ export default function AsignacionesView({ malla, asignacionesData, onSave, curs
 
       {completedCount > 0 && (
         <div className={styles.completedSection}>
-          <button className={styles.completedToggle} onClick={() => setShowCompleted(v => !v)}>
+          {filteredItems.length === 0 && <p className={styles.completedNote}>{hasFilters ? "Las asignaciones de esta selección ya están completadas." : "Estás al día con tus asignaciones."}</p>}
+          <button type="button" aria-expanded={showCompleted} className={styles.completedToggle} onClick={() => setShowCompleted(v => !v)}>
             <IconCheck size={14} />
             <span>Completadas ({completedCount})</span>
             <span className={styles.completedChevron}>{showCompleted ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />}</span>
@@ -494,6 +521,12 @@ export default function AsignacionesView({ malla, asignacionesData, onSave, curs
 
 function AddModal({ onClose, onSave, materias, selectedMateriaId, cortesData, initial }) {
   useBodyScrollLock();
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const hasRangoInitial = !!(initial?.fechaFin);
   const [form, setForm] = useState(initial ? {
     tipo: initial.tipo || "examen", titulo: initial.titulo || "", materiaId: initial.materiaId || "",
@@ -532,53 +565,46 @@ function AddModal({ onClose, onSave, materias, selectedMateriaId, cortesData, in
   const fechaField = isExamenQuiz ? "fechaExamen" : "fechaEntrega";
 
   return (
-    <div className={styles.modalOverlay} onClick={onClose}>
+    <dialog ref={dialogRef} className={styles.modalOverlay} aria-labelledby="assignment-modal-title" onClick={onClose}
+      onCancel={event => { event.preventDefault(); onClose(); }}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHeader}>
-          <h3 className={styles.modalTitle}>{initial ? "Editar asignación" : "Nueva asignación"}</h3>
-          <button className={styles.modalClose} onClick={onClose}><IconClose size={14} /></button>
+          <h3 id="assignment-modal-title" className={styles.modalTitle}>{initial ? "Editar asignación" : "Nueva asignación"}</h3>
+          <button type="button" className={styles.modalClose} aria-label="Cerrar" onClick={onClose}><IconClose size={16} /></button>
         </div>
         <div className={styles.modalBody}>
-          <div className={styles.formField}>
-            <label>Tipo</label>
-            <div className={styles.tipoGrid}>
-              {Object.entries(TIPO_INFO).map(([key, val]) => (
-                <button key={key} className={`${styles.tipoBtn} ${form.tipo === key ? styles.tipoBtnActive : ""}`}
-                  style={{ "--t-color": val.color }} onClick={() => update("tipo", key)}>
-                  <span><val.Icon size={11} /></span> <span className={styles.tipoLabel}>{val.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className={styles.formRow2}>
             <div className={styles.formField}>
-              <label>Materia</label>
-              <select className={styles.select} value={form.materiaId} onChange={e => handleMateriaChange(e.target.value)}>
+              <label htmlFor="assignment-type">Tipo</label>
+              <select id="assignment-type" autoFocus className={styles.select} value={form.tipo} onChange={e => update("tipo", e.target.value)}>
+                {Object.entries(TIPO_INFO).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
+              </select>
+            </div>
+            <div className={styles.formField}>
+              <label htmlFor="assignment-subject">Materia</label>
+              <select id="assignment-subject" className={styles.select} value={form.materiaId} onChange={e => handleMateriaChange(e.target.value)}>
                 <option value="">Seleccionar...</option>
                 {materias.map(m => <option key={m.id} value={m.id}>{m.id} - {m.nombre}</option>)}
               </select>
             </div>
-            <div className={styles.formField}>
-              <label>Título (opcional)</label>
-              <input type="text" className={styles.textInput} value={form.titulo}
-                placeholder={TIPO_INFO[form.tipo]?.label || "Nombre"} onChange={e => update("titulo", e.target.value)} />
-            </div>
+          </div>
+          <div className={styles.formField}>
+            <label htmlFor="assignment-name">Título (opcional)</label>
+            <input id="assignment-name" type="text" className={styles.textInput} value={form.titulo} onChange={e => update("titulo", e.target.value)} />
           </div>
 
           <div className={styles.formRow2}>
             <div className={styles.formField}>
-              <label>{usarRango ? `${fechaLabel} — Inicio` : fechaLabel}</label>
-              <input type="date" className={`${styles.textInput} ${styles.dateInput}`}
+              <label htmlFor="assignment-date">{usarRango ? "Fecha de inicio" : fechaLabel}</label>
+              <input id="assignment-date" type="date" className={`${styles.textInput} ${styles.dateInput}`}
                 value={form[fechaField]} onChange={e => {
                   update(fechaField, e.target.value);
                   if (form.fechaFin && e.target.value && form.fechaFin < e.target.value) update("fechaFin", "");
                 }} />
-              <span className={styles.formHint}>Selecciona la fecha desde el calendario</span>
             </div>
             <div className={styles.formField}>
-              <label>Hora</label>
-              <select className={styles.select} value={isExamenQuiz ? form.horaExamen : form.horaEntrega}
+              <label htmlFor="assignment-hour">Hora</label>
+              <select id="assignment-hour" className={styles.select} value={isExamenQuiz ? form.horaExamen : form.horaEntrega}
                 onChange={e => update(isExamenQuiz ? "horaExamen" : "horaEntrega", e.target.value)}>
                 <option value="">—</option>
                 {HORA_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -588,78 +614,78 @@ function AddModal({ onClose, onSave, materias, selectedMateriaId, cortesData, in
 
           {usarRango && (
             <div className={styles.formField}>
-              <label>{fechaLabel} — Fin</label>
-              <input type="date" className={`${styles.textInput} ${styles.dateInput}`}
+              <label htmlFor="assignment-end">Fecha de fin</label>
+              <input id="assignment-end" type="date" className={`${styles.textInput} ${styles.dateInput}`}
                 value={form.fechaFin} min={form[fechaField] || undefined}
                 onChange={e => update("fechaFin", e.target.value)} />
             </div>
           )}
 
-          <button type="button" className={styles.rangeToggle}
+          <button type="button" className={styles.rangeToggle} aria-expanded={usarRango}
             onClick={() => {
               setUsarRango(value => !value);
               if (usarRango) update("fechaFin", "");
             }}>
-            {usarRango ? "Usar fecha única" : "¿Rango de fechas?"}
+            {usarRango ? "Quitar fecha de fin" : "Añadir fecha de fin"}
           </button>
 
           <div className={styles.formRow2}>
             <div className={styles.formField}>
-              <label>Puntos máximos</label>
-              <input type="number" min={1} className={styles.textInput}
+              <label htmlFor="assignment-points">Puntos máximos</label>
+              <input id="assignment-points" type="number" min={1} className={styles.textInput}
                 value={form.valoracion} placeholder="100" onChange={e => update("valoracion", e.target.value)} />
             </div>
-          </div>
-
-          <div className={styles.formField}>
-            <label>Corte</label>
-            <select className={styles.select} value={form.corteIdx} onChange={e => update("corteIdx", Number(e.target.value))}>
-              {cortesMateria.length > 0 ? cortesMateria.map((c, i) => (
-                <option key={i} value={i}>{c.nombre} ({c.peso} pts)</option>
-              )) : (
-                <option value={0}>Corte 1</option>
-              )}
-            </select>
-            <span className={styles.formHint}>
-              La nota se suma sola al acumulado de este corte en "Semestre"
-            </span>
-          </div>
-
-          {isExamenQuiz && (
             <div className={styles.formField}>
-              <label>Temas evaluados</label>
-              <div className={styles.temasList}>
-                {form.temas.map((tema, i) => (
-                  <div key={tema.id} className={styles.temaRow}>
-                    <input type="text" className={styles.textInput} value={tema.nombre}
-                      placeholder="Tema..." onChange={e => updateTema(i, e.target.value)} />
-                    <button className={styles.removeBtn} onClick={() => removeTema(i)}><IconClose size={11} /></button>
+              <label htmlFor="assignment-term">Corte</label>
+              <select id="assignment-term" className={styles.select} value={form.corteIdx} onChange={e => update("corteIdx", Number(e.target.value))}>
+                {cortesMateria.length > 0 ? cortesMateria.map((c, i) => (
+                  <option key={i} value={i}>{c.nombre} ({c.peso} pts)</option>
+                )) : (
+                  <option value={0}>Corte 1</option>
+                )}
+              </select>
+            </div>
+          </div>
+
+          <details className={styles.modalDetails}>
+            <summary>Más opciones</summary>
+            <div className={styles.modalDetailsBody}>
+              {isExamenQuiz && (
+                <div className={styles.formField}>
+                  <span className={styles.fieldLabel}>Temas evaluados</span>
+                  <div className={styles.temasList}>
+                    {form.temas.map((tema, i) => (
+                      <div key={tema.id} className={styles.temaRow}>
+                        <input type="text" aria-label={`Tema ${i + 1}`} className={styles.textInput} value={tema.nombre}
+                          placeholder="Tema..." onChange={e => updateTema(i, e.target.value)} />
+                        <button type="button" className={styles.removeBtn} aria-label={`Quitar tema ${i + 1}`} onClick={() => removeTema(i)}><IconClose size={11} /></button>
+                      </div>
+                    ))}
+                    <button className={styles.addItemBtn} onClick={addTema}>+ Tema</button>
                   </div>
-                ))}
-                <button className={styles.addItemBtn} onClick={addTema}>+ Tema</button>
+                </div>
+              )}
+
+              <div className={styles.formField}>
+                <label htmlFor="assignment-place">Lugar</label>
+                <input id="assignment-place" type="text" className={styles.textInput} value={form.lugar}
+                  placeholder="Salón, edificio..." onChange={e => update("lugar", e.target.value)} />
+              </div>
+
+              <div className={styles.formField}>
+                <label htmlFor="assignment-reminder">Recordatorio</label>
+                <select id="assignment-reminder" className={styles.select} value={form.recordatorio} onChange={e => update("recordatorio", Number(e.target.value))}>
+                  {REMINDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
               </div>
             </div>
-          )}
-
-          <div className={styles.formField}>
-            <label>Lugar (opcional)</label>
-            <input type="text" className={styles.textInput} value={form.lugar}
-              placeholder="Salón, edificio..." onChange={e => update("lugar", e.target.value)} />
-          </div>
-
-          <div className={styles.formField}>
-            <label>Recordatorio</label>
-            <select className={styles.select} value={form.recordatorio} onChange={e => update("recordatorio", Number(e.target.value))}>
-              {REMINDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <span className={styles.formHint}>Se te notificará antes de la fecha</span>
-          </div>
+          </details>
         </div>
         <div className={styles.modalFooter}>
           <button className={styles.btnSecondary} onClick={onClose}>Cancelar</button>
-          <button className={styles.btnPrimary} onClick={() => onSave(form)}>{initial ? "Guardar cambios" : "Crear"}</button>
+          <button className={styles.btnPrimary} onClick={() => onSave(form)}>{initial ? "Guardar cambios" : "Crear asignación"}</button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

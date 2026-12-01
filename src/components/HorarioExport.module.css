@@ -1,13 +1,12 @@
 
 .overlay {
   position: fixed; inset: 0; z-index: 300;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.36);
   display: flex; align-items: center; justify-content: center;
   padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  animation: fadeIn 0.15s ease;
+
   overflow-y: auto; overflow-x: hidden;
 }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .modal {
   margin: auto;
@@ -18,11 +17,10 @@
   max-height: 85dvh;
   display: flex; flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 24px 70px rgba(0,0,0,0.25);
-  animation: slideUp 0.2s ease;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+
 }
 .modal, .modal * { color: var(--modal-text); }
-@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
 .modalHeader {
   display: flex; align-items: center; justify-content: space-between;
@@ -30,21 +28,19 @@
   padding: 18px 22px 14px;
   border-bottom: 1px solid var(--modal-border);
   border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg);
-  background: var(--modal-bg2);
   flex-shrink: 0;
 }
-.modalTitle { font-family: var(--font-display); font-size: 20px; font-weight: 400; margin: 0; }
-.modalSub { font-size: 12px; color: var(--modal-muted); margin: 3px 0 0; }
+.modalTitle { font-family: var(--font-display); font-size: clamp(22px, 4vw, 28px); font-weight: 500; margin: 0; }
 .modalActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .btnPrimary {
-  background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--accent-ink);
+  background: var(--accent); color: var(--accent-ink);
   border: none; border-radius: var(--radius-sm);
   font-family: var(--font-body); font-size: 12px; font-weight: 600;
   padding: 9px 16px; cursor: pointer; transition: all 0.2s;
   display: inline-flex; align-items: center; gap: 6px;
 }
-.btnPrimary:hover:not(:disabled) { opacity: 0.92; box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.35); }
+.btnPrimary:hover:not(:disabled) { opacity: 0.92; }
 .btnPrimary:disabled { opacity: 0.55; cursor: wait; }
 
 .btnSecondary {

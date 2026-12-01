@@ -142,8 +142,7 @@ export default function HorarioOcrImportModal({ materias, existingCount = 0, onC
       <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="horario-ocr-title">
         <header className={styles.header}>
           <div>
-            <span className={styles.eyebrow}>Importación inteligente</span>
-            <h2 id="horario-ocr-title">Importa tu horario desde Ayre</h2>
+            <h2 id="horario-ocr-title">Importar horario de Ayre</h2>
           </div>
           <button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Cerrar">
             <IconClose size={16} />
@@ -153,17 +152,13 @@ export default function HorarioOcrImportModal({ materias, existingCount = 0, onC
         <div className={styles.body}>
           {!draft && (
             <>
-              <p className={styles.intro}>
-                Sube una captura completa de Ayre. Si las tablas aparecen en imágenes separadas, carga la de materias primero y la cuadrícula semanal como segunda imagen.
-              </p>
               <label className={styles.fileField}>
-                <span className={styles.fileTitle}>1. Tabla de materias y horas <b>Obligatoria</b></span>
-                <span className={styles.fileHelper}>Debe mostrar asignaturas, docentes, grupos y días. También se acepta la captura completa con la cuadrícula semanal debajo.</span>
+                <span className={styles.fileTitle}>Tabla de materias y horas <b>Obligatoria</b></span>
                 <span className={styles.fileHint}>{scheduleFile?.name || "Elige una captura PNG, JPG o WebP"}</span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setScheduleFile(event.target.files?.[0] || null)} />
               </label>
               <label className={styles.fileField}>
-                <span className={styles.fileTitle}>2. Cuadrícula semanal / salones <b>Opcional</b></span>
+                <span className={styles.fileTitle}>Cuadrícula semanal con salones <b>Opcional</b></span>
                 <span className={styles.fileHint}>{locationFile?.name || "Las filas deben conservar el mismo orden"}</span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setLocationFile(event.target.files?.[0] || null)} />
               </label>
@@ -183,7 +178,7 @@ export default function HorarioOcrImportModal({ materias, existingCount = 0, onC
                 <span>Revisa los campos detectados y corrige cualquier error antes de importar.</span>
               </div>
               {warnings.map((warning) => <p className={styles.warning} key={warning}><IconWarning size={14} /> {warning}</p>)}
-              {conflictCount > 0 && <p className={styles.warning}><IconWarning size={14} /> El borrador tiene posibles choques de horario. Puedes importarlo y revisarlo después.</p>}
+              {conflictCount > 0 && <p className={styles.warning}><IconWarning size={14} /> Hay posibles choques de horario.</p>}
 
               <div className={styles.courseList}>
                 {draft.map((row, rowIndex) => (
@@ -239,15 +234,12 @@ export default function HorarioOcrImportModal({ materias, existingCount = 0, onC
                 <input type="checkbox" checked={markCurrent} onChange={(event) => setMarkCurrent(event.target.checked)} />
                 <span>Marcar las materias asociadas como <strong>Cursando</strong> al importar.</span>
               </label>
-              {markCurrent && <p className={styles.enrollWarning}>Esto actualizará el estado de las materias de tu malla para que coincida con las asociadas al horario.</p>}
               {existingCount > 0 && (
                 <>
                   <label className={styles.enrollToggle}>
                     <input type="checkbox" checked={replaceCurrent} onChange={(event) => setReplaceCurrent(event.target.checked)} />
                     <span>Reemplazar las {existingCount} clases que ya están en el horario.</span>
                   </label>
-                  {!replaceCurrent && <p className={styles.enrollWarning}>Se conservarán las clases actuales y se agregarán las detectadas. Las repetidas con mismo día y hora se omitirán.</p>}
-                  {replaceCurrent && <p className={styles.enrollWarning}>Al importar, se borrarán las clases actuales de este horario.</p>}
                 </>
               )}
               <button type="button" className={styles.retake} onClick={() => { setDraft(null); setWarnings([]); setError(""); }}>Elegir otras imágenes</button>

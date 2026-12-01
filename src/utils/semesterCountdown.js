@@ -79,7 +79,7 @@ export function getSemesterCountdown(semestre, now = new Date()) {
     progress: semesterProgress,
     progressInfo: {
       left: `${semesterProgress}% del semestre transcurrido`,
-      right: `${remainingDays} días restantes`,
+      right: `${remainingDays} ${remainingDays === 1 ? "día restante" : "días restantes"}`,
     },
   };
 }

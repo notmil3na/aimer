@@ -596,6 +596,8 @@ export default function Dashboard({ user, onLogout, onUpdateUser, appBooting = f
                   onNotify={notify}
                   user={user}
                   onEnrollMaterias={enrollMateriasFromPlan}
+                  asignaciones={asignacionesData}
+                  onOpenAsignaciones={() => setTab("asignaciones")}
                 />
             )}
             {tab === "asignaciones" && (

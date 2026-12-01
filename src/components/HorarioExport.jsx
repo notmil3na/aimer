@@ -122,9 +122,6 @@ export default function HorarioExport({ user, horarioData, malla, onClose, onNot
         <div className={styles.modalHeader}>
           <div>
             <h3 id="modal-export-title" className={styles.modalTitle}>Exportar horario</h3>
-            <p className={styles.modalSub}>
-              Vista previa del diseño que se compartirá o imprimirá.
-            </p>
           </div>
           <div className={styles.modalActions}>
             {onOpenWallpaper && (
@@ -138,7 +135,7 @@ export default function HorarioExport({ user, horarioData, malla, onClose, onNot
             <button type="button" className={styles.btnPrimary} onClick={handlePng} disabled={busy}>
               <IconDownload size={13} /> {busy ? "Generando…" : "Imagen PNG"}
             </button>
-            <button type="button" className={styles.modalClose} onClick={onClose} aria-label="Cerrar modal">
+            <button type="button" className={styles.modalClose} aria-label="Cerrar" onClick={onClose} aria-label="Cerrar modal">
               <IconClose size={14} />
             </button>
           </div>

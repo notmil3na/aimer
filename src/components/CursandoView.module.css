@@ -40,56 +40,39 @@
 .header {
   position: relative;
   z-index: 1;
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 14px; margin-bottom: 20px; flex-wrap: wrap;
-  padding: 22px 24px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface2) 90%, transparent));
-  border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);
-  border-radius: 24px;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 6px 14px; margin-bottom: 24px; flex-wrap: wrap;
+  padding-top: 4px;
 }
 .title { font-family: var(--font-display); font-size: 28px; font-weight: 500; color: var(--text); }
 .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+.subtitle strong { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .saveBtnDone {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #6ec88a;
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  background: rgba(110, 200, 138, 0.1);
-  border: 1px solid rgba(110, 200, 138, 0.2);
-  animation: savedFadeIn 0.2s ease;
 }
-
-@keyframes savedFadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 
 .ponderadoBanner {
   position: relative;
   z-index: 1;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface2) 90%, transparent));
-  border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border-radius: 12px; padding: 16px 22px; margin-bottom: 20px; gap: 12px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+  background: var(--modal-bg);
+  border-radius: 12px; padding: 16px 18px; margin-bottom: 20px; gap: 12px 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
 }
-.ponderadoLabel { font-size: 14px; font-weight: 600; color: var(--text); }
-.ponderadoFormula { font-size: 11px; color: var(--text-muted); margin-top: 3px; font-family: monospace; }
-.ponderadoRight { display: flex; align-items: baseline; gap: 6px; }
-.ponderadoVal { font-family: var(--font-display); font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.ponderadoMax { font-size: 18px; color: var(--text-muted); }
-.ponderadoEquiv { font-size: 13px; color: var(--text-muted); margin-left: 4px; }
+.ponderadoLabel { font-size: 16px; font-weight: 700; color: var(--text); }
+.ponderadoCoverage { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.ponderadoCoverage svg { vertical-align: -2px; margin-right: 4px; color: var(--accent-text); }
+.ponderadoRight { display: grid; gap: 4px; font-family: var(--font-body); font-variant-numeric: lining-nums tabular-nums; }
+.ponderadoScore { display: flex; align-items: baseline; gap: 6px; }
+.ponderadoVal { font-size: clamp(24px, 3vw, 30px); font-weight: 700; line-height: 1.1; }
+.ponderadoMax, .ponderadoEquiv { font-size: 12px; color: var(--text-muted); }
+.ponderadoCoverage strong, .ponderadoEquiv strong { color: var(--text); font-weight: 600; }
 
 
 .emptyState {
@@ -113,16 +96,11 @@
 .card {
   position: relative;
   z-index: 1;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface2) 90%, transparent));
-  border: 1px solid color-mix(in srgb, var(--card-color, var(--accent-border)) 28%, transparent);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s;
+  background: var(--modal-bg);
+  overflow: hidden;
   border-radius: 22px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
 }
-.card:hover { border-color: color-mix(in srgb, var(--card-color, var(--accent-border)) 50%, transparent); box-shadow: 0 12px 26px color-mix(in srgb, var(--card-color, var(--accent)) 18%, transparent); }
-.cardFailed { border-color: color-mix(in srgb, #e07070 40%, transparent) !important; }
 
 .cardHeader {
   display: flex; align-items: stretch; cursor: pointer;
@@ -132,27 +110,46 @@
 }
 .cardHeader:hover { background: color-mix(in srgb, var(--surface2) 88%, transparent); }
 
-.cardMeta { flex: 1; padding: 14px 16px; }
-.cardTop { display: flex; gap: 8px; align-items: center; margin-bottom: 3px; }
-.cardId { font-size: 11px; font-weight: 700; color: var(--card-color); letter-spacing: 0.05em; }
+.cardMeta { flex: 1; min-width: 0; padding: 16px 18px; }
+.cardTop { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+.cardId, .cardNombre { font-family: var(--font-body); color: var(--text); }
+.cardId {
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--materia-color) 32%, var(--modal-bg));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
 .cardCreditos { font-size: 11px; color: var(--text-muted); }
-.cardNombre { font-size: 14px; font-weight: 500; color: var(--text); }
+.cardNombre { font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .cardSub { font-size: 12px; color: var(--text-muted); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+.cardProgress {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cardProgress svg { flex-shrink: 0; color: var(--accent-text); }
+.cardHeader:focus-visible { outline: 2px solid var(--accent-border); outline-offset: -3px; }
 
 .cardRight {
   display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
   padding: 12px 16px; gap: 4px; flex-shrink: 0;
 }
 .notaDisplay { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-.notaNum { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.notaMax { font-size: 11px; color: var(--text-muted); }
+.notaScore { display: flex; align-items: baseline; gap: 4px; }
+.notaNum { font-family: var(--font-body); color: var(--modal-text); font-size: 21px; font-weight: 700; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.notaMax { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
 .notaStatus { font-size: 11px; color: var(--text-muted); }
-.notaEmpty { font-size: 12px; color: var(--border); }
+.notaEmpty { font-size: 12px; color: var(--text-muted); }
 .expandIcon { font-size: 10px; color: var(--text-muted); margin-top: 6px; }
 
 
 .cardBody {
-  border-top: 1px solid var(--border);
   padding: 18px 20px;
   display: flex; flex-direction: column; gap: 18px;
   background: color-mix(in srgb, var(--surface2) 92%, transparent);
@@ -220,12 +217,6 @@
   transition: border-color 0.18s, box-shadow 0.18s;
 }
 .itemRow:hover { border-color: color-mix(in srgb, var(--accent-border) 50%, transparent); box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 14%, transparent); }
-.itemDot {
-  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(var(--accent-rgb), 0.12); color: var(--accent-text);
-  font-size: 10px; font-weight: 700; margin-bottom: 6px;
-}
 .itemNameInput {
   background: transparent; border: none; border-bottom: 1px solid var(--border);
   color: var(--text); font-family: var(--font-body); font-size: 12px; font-weight: 500;
@@ -255,7 +246,8 @@
   letter-spacing: 0.08em; color: var(--text-muted);
 }
 .corteTotalVal {
-  font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1;
+  font-family: var(--font-body); font-size: 20px; font-weight: 700; line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .corteTotalMax { font-size: 13px; color: var(--text-muted); font-weight: 400; }
 .corteTotalStatus {
@@ -387,11 +379,8 @@
 @media (max-width: 900px) {
   .wrap { padding: 18px 14px; }
   .title { font-size: 22px; }
-  .header { margin-bottom: 14px; }
+  .header { margin-bottom: 18px; }
   .ponderadoBanner { padding: 12px 14px; margin-bottom: 14px; }
-  .ponderadoVal { font-size: 30px; }
-  .ponderadoMax { font-size: 14px; }
-  .ponderadoEquiv { font-size: 11px; margin-left: 0; }
   .cardBody { padding: 12px; }
   .textInput { min-width: 0; width: 100%; }
   .notaInput, .pesoInput { width: 82px; }
@@ -401,11 +390,9 @@
 @media (max-width: 480px) {
   .wrap { padding: 14px 10px; }
   .title { font-size: 20px; }
-  .ponderadoVal { font-size: 26px; }
-  .ponderadoMax { font-size: 13px; }
   .cardBody { padding: 10px; gap: 14px; }
   .cardMeta { padding: 10px 12px; }
-  .cardNombre { font-size: 13px; }
+  .cardNombre { font-size: 17px; }
   .cardRight { padding: 10px 12px; }
   .notaNum { font-size: 22px; }
   .notaInput, .pesoInput { width: 72px; font-size: 14px; }
@@ -428,7 +415,6 @@
 @media (max-width: 360px) {
   .wrap { padding: 12px 8px; }
   .title { font-size: 18px; }
-  .ponderadoVal { font-size: 24px; }
   .corteHeader { flex-wrap: wrap; }
   .itemRow { flex-wrap: wrap; }
   .notaFinalRow { flex-wrap: wrap; }
@@ -436,10 +422,7 @@
 
 /* Solid, layered surfaces make each level of the grade editor easy to scan. */
 .subNav,
-.header,
-.ponderadoBanner,
 .emptyState,
-.card,
 .resumenTable {
   background: var(--modal-bg);
   backdrop-filter: none;
@@ -597,12 +580,6 @@
   align-self: stretch;
 }
 
-.itemDot {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  background: color-mix(in srgb, var(--accent) 12%, var(--modal-bg2));
-}
 
 .itemNameInput {
   width: 100%;
@@ -754,46 +731,6 @@
   border-color: var(--accent-border);
 }
 
-.saveBtnDone {
-  background: color-mix(in srgb, #6ec88a 12%, var(--modal-bg));
-  color: #6ec88a;
-}
-
-.card {
-  background: var(--modal-bg2);
-  border: 2px solid var(--card-outline);
-  box-shadow:
-    0 10px 30px color-mix(in srgb, var(--card-outline) 26%, transparent),
-    0 5px 14px rgba(0, 0, 0, 0.12);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-[data-theme="light"] .card {
-  background: var(--modal-bg2);
-  box-shadow:
-    0 10px 30px color-mix(in srgb, var(--card-outline) 22%, transparent),
-    0 5px 14px rgba(35, 27, 48, 0.1);
-}
-
-.card::before {
-  content: none;
-}
-
-.cardId {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card-outline) 14%, var(--modal-bg));
-}
-
-.card:hover {
-  background: var(--modal-bg2);
-  border-color: var(--card-outline);
-  box-shadow:
-    0 15px 38px color-mix(in srgb, var(--card-outline) 34%, transparent),
-    0 6px 16px rgba(0, 0, 0, 0.16);
-  transform: translateY(-2px);
-}
-
 .profesorToggle {
   display: flex;
   align-items: center;
@@ -812,7 +749,7 @@
 }
 
 .profesorToggle:hover {
-  border-color: var(--card-outline);
+  border-color: var(--accent-text);
   background: var(--modal-bg);
   box-shadow: none;
 }
@@ -820,7 +757,6 @@
 .corteSection {
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--modal-border);
   border-radius: 0;
   box-shadow: none;
   transition: none;
@@ -858,14 +794,14 @@
 }
 
 .itemRow {
-  background: color-mix(in srgb, var(--card-outline) 5%, var(--modal-bg2));
+  background: color-mix(in srgb, var(--accent-border) 5%, var(--modal-bg2));
   border: 0;
   border-radius: 10px;
   box-shadow: none;
 }
 
 .itemRow:hover {
-  background: color-mix(in srgb, var(--card-outline) 8%, var(--modal-bg2));
+  background: color-mix(in srgb, var(--accent-border) 8%, var(--modal-bg2));
 }
 
 .corteChip {
@@ -887,8 +823,8 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--card-outline) 16%, var(--modal-bg));
-  color: var(--card-outline);
+  background: color-mix(in srgb, var(--accent-border) 16%, var(--modal-bg));
+  color: var(--accent-text);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -900,15 +836,15 @@
 .card .textInput:focus,
 .card .notaInput:focus,
 .card .pesoInput:focus {
-  border-color: var(--card-outline);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-outline) 16%, transparent);
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-border) 16%, transparent);
 }
 
 .card .corteExpandBtn:hover,
 .card .addItemBtn:hover,
 .card .addBtn:hover {
-  border-color: var(--card-outline);
-  color: var(--card-outline);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
   background: var(--modal-bg);
 }
 
@@ -922,10 +858,6 @@
 
 .card .notaFinalRow { border-color: var(--modal-border); }
 
-.card .itemDot {
-  background: color-mix(in srgb, var(--card-outline) 14%, var(--modal-bg2));
-  color: var(--card-outline);
-}
 
 
 @media (max-width: 680px) {
@@ -974,11 +906,11 @@
   cursor: pointer;
   transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
 }
-.corteTab:hover { border-color: color-mix(in srgb, var(--card-outline) 55%, var(--modal-border)); }
+.corteTab:hover { border-color: color-mix(in srgb, var(--accent-border) 55%, var(--modal-border)); }
 .corteTabActive {
-  border-color: var(--card-outline);
-  background: color-mix(in srgb, var(--card-outline) 9%, var(--modal-bg));
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--card-outline) 12%, transparent);
+  border-color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-border) 9%, var(--modal-bg));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-border) 12%, transparent);
 }
 .corteTabName {
   color: var(--modal-text);
@@ -988,19 +920,14 @@
 }
 .corteTab strong { font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .corteTabMeta { color: var(--text-muted); font-size: 10px; }
-.corteTabActive .corteTabName { color: var(--card-outline); }
+.corteTabActive .corteTabName { color: var(--accent-text); }
 
-.corteSection {
-  border: 0;
-  border-bottom: 1px solid var(--modal-border);
-}
 .corteHeader {
-  padding: 14px 0 10px;
-  border-bottom: 1px solid var(--modal-border);
+  padding: 14px 0 12px;
 }
-.corteDetailTitle { color: var(--card-outline); font-size: 14px; font-weight: 700; }
+.corteDetailTitle { color: var(--accent-text); font-size: 14px; font-weight: 700; }
 .corteContent { overflow: visible; }
-.itemsPanel { gap: 0; padding: 0 2px 12px; }
+.itemsPanel { gap: 4px; padding: 0 2px 12px; }
 .itemsHead,
 .itemRow {
   display: grid;
@@ -1009,52 +936,26 @@
   gap: 12px;
 }
 .itemsHead {
-  padding: 11px 4px 8px;
+  padding: 6px 0 2px;
   color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
 }
 .itemsHead span:not(:first-child) { text-align: center; }
-.itemRow {
-  padding: 8px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--modal-border);
-  border-radius: 0;
+.itemRow { padding: 4px 0; border: 0; background: transparent; }
+.itemRow:hover { background: transparent; box-shadow: none; }
+.itemRow .inputGroup { gap: 4px; }
+.itemRow .inputGroup label { display: none; }
+.itemRow > .removeBtn {
+  justify-self: end;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-color: transparent;
   background: transparent;
 }
-.itemRow:hover { background: color-mix(in srgb, var(--card-outline) 4%, transparent); box-shadow: none; }
-.itemIdentity { align-items: center; }
-.itemNameInput {
-  padding: 8px 2px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: 12px;
-}
-.itemRow .inputGroup { gap: 0; }
-.itemRow .inputGroup label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
+.itemRow > .removeBtn:hover { background: color-mix(in srgb, #e07070 10%, var(--modal-bg)); }
 .itemsEmpty { padding: 12px 2px; }
-.itemDot {
-  width: 25px;
-  height: 25px;
-  border: 1px solid color-mix(in srgb, var(--card-outline) 24%, var(--modal-border));
-  background: color-mix(in srgb, var(--card-outline) 8%, var(--modal-bg));
-  color: var(--card-outline);
-  font-size: 9px;
-  font-variant-numeric: tabular-nums;
-}
 .addItemBtn {
   min-height: 36px;
   margin-top: 8px;
@@ -1062,67 +963,77 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--card-outline);
+  color: var(--accent-text);
 }
-.addItemBtn:hover { background: transparent; color: var(--card-outline); text-decoration: underline; }
-.itemNameInput {
-  border-bottom: 1px solid transparent;
-  color: var(--modal-text);
-  font-size: 13px;
-  font-weight: 700;
-}
-.itemNameInput:focus { border-bottom-color: var(--card-outline); }
+.addItemBtn:hover { background: transparent; color: var(--accent-text); text-decoration: underline; }
+.itemRow .itemNameInput,
 .itemRow .notaInput,
 .itemRow .pesoInput {
-  height: 40px;
-  padding: 8px 6px;
-  border-color: transparent;
-  border-bottom-color: var(--modal-border);
-  border-radius: 6px;
-  background: transparent;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.itemRow .pesoInput {
-  height: 36px;
-  border-color: var(--modal-border);
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid var(--modal-border);
+  border-radius: var(--radius-sm);
   background: var(--modal-bg);
-  color: var(--modal-muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-.itemRow .notaInput {
-  height: 42px;
-  border-color: color-mix(in srgb, var(--card-outline) 38%, var(--modal-border));
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--card-outline) 7%, var(--modal-bg));
   color: var(--modal-text);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 650;
+  font-family: var(--font-body);
+  font-size: 13px;
 }
-.itemRow .notaInput::placeholder { color: var(--text-muted); font-size: 15px; font-weight: 400; }
-.itemRow .notaInput:focus,
-.itemRow .pesoInput:focus {
-  border-color: color-mix(in srgb, var(--card-outline) 50%, var(--modal-border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-outline) 12%, transparent);
-  background: color-mix(in srgb, var(--card-outline) 4%, var(--modal-bg));
+.itemRow .notaInput,
+.itemRow .pesoInput { text-align: center; font-variant-numeric: lining-nums tabular-nums; }
+.itemRow .notaInput { font-size: 16px; font-weight: 700; }
+.itemRow :is(.itemNameInput, .notaInput, .pesoInput):focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
-
 @media (max-width: 680px) {
-  .itemsHead,
-  .itemRow { grid-template-columns: minmax(0, 1fr) minmax(78px, 100px) minmax(78px, 100px) 36px; gap: 8px; }
-  .itemsHead span:first-child { visibility: hidden; }
+  .itemsHead { display: none; }
+  .itemRow { grid-template-columns: repeat(2, minmax(0, 1fr)) 36px; gap: 6px 8px; align-items: end; }
+  .itemIdentity { grid-column: 1 / -1; }
+  .itemRow .inputGroup label {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: normal;
+  }
+  .itemRow .itemNameInput,
+  .itemRow .pesoInput { font-size: 16px; }
+  .itemRow > .removeBtn { grid-column: 3; grid-row: 2; }
 }
 @media (max-width: 420px) {
   .corteTabs { gap: 6px; }
   .corteTab { min-height: 72px; padding: 8px; }
   .corteTab strong { font-size: 14px; }
-  .itemsHead,
-  .itemRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 6px; }
-  .itemsHead span:first-child { display: none; }
-  .itemIdentity { grid-column: 1 / -1; }
-  .itemRow .inputGroup:nth-of-type(2) { grid-column: 1; }
-  .itemRow .inputGroup:nth-of-type(3) { grid-column: 2; }
-  .itemRow .removeBtn { grid-column: 3; grid-row: 2; }
+}
+
+.materiaDetail { display: grid; gap: 22px; padding: 4px 18px 20px; }
+.cardHeader[aria-expanded="true"] .expandIcon { transform: rotate(180deg); }
+.materiaSectionTitle { font-size: 17px; font-weight: 700; }
+.materiaDetail .corteTabs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 78px), 1fr)); }
+.materiaDetail .corteTab { min-height: 52px; gap: 3px; border: 0; background: var(--modal-bg2); box-shadow: none; }
+.materiaDetail .corteTab:hover { background: color-mix(in srgb, var(--accent) 9%, var(--modal-bg2)); }
+.materiaDetail .corteTabActive { background: color-mix(in srgb, var(--accent) 20%, var(--modal-bg)); }
+.materiaDetail .corteTabMeta { font-size: 11px; }
+.materiaDetail .corteDetailTitle { color: var(--modal-text); }
+.materiaDetail .addItemBtn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.materiaDetail .addItemBtn:hover { background: var(--modal-bg2); text-decoration: none; }
+.materiaDetails summary { padding: 8px 0; min-height: 36px; color: var(--modal-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.materiaDetails .infoRow { margin-top: 8px; border: 0; }
+.materiaDetail :is(button, summary):focus-visible { outline: 2px solid var(--accent-border); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .materiaDetail { gap: 16px; padding: 4px 12px 16px; }
 }

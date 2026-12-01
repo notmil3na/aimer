@@ -1,20 +1,17 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useId } from "react";
 import styles from "./CursandoView.module.css";
-import { IconCheck, IconX, IconUser, IconPlus, IconClose, IconChevronUp, IconChevronDown, IconSemester, IconGrades } from "./Icons";
+import { IconCheck, IconUser, IconPlus, IconClose, IconChevronDown, IconSemester, IconGrades, IconTrash } from "./Icons";
 import NotasView from "./NotasView";
 import { APPROVED_GREEN } from "../utils/statusColors.js";
+import { buildColorMap } from "../utils/horarioHelpers.js";
 
 const NOTA_MIN  = 0;
 const NOTA_MAX  = 500;
 const NOTA_PASS = 300;
+const pointsFormat = new Intl.NumberFormat("es-CO");
+const gradeScaleFormat = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const PESOS_DEFAULT = [150, 150, 200];
-const CARD_OUTLINE_COLORS = ["#7c3aed", "#0891b2", "#ea580c", "#db2777", "#2563eb", "#65a30d", "#ca8a04", "#0f766e"];
-
-function outlineColorFor(index) {
-  return CARD_OUTLINE_COLORS[index % CARD_OUTLINE_COLORS.length];
-}
-
 function migrateCortes(cortes) {
   if (!cortes || cortes.length === 0) {
     return PESOS_DEFAULT.map((peso, i) => ({ nombre: `Corte ${i + 1}`, peso, items: [] }));
@@ -47,14 +44,14 @@ function calcCorteNota(items) {
 
 function calcNotaFinal(cortes) {
   if (!cortes || cortes.length === 0) return null;
-  let sumaPts = 0, sumaPeso = 0;
+  let sumaPts = 0, sumaPeso = 0, tieneNotas = false;
   cortes.forEach((c) => {
     const p = parseFloat(c.peso);
     if (!isNaN(p) && p > 0) sumaPeso += p;
     const pts = calcCorteNota(c.items);
-    if (pts !== null) sumaPts += pts;
+    if (pts !== null) { sumaPts += pts; tieneNotas = true; }
   });
-  if (sumaPeso === 0) return null;
+  if (sumaPeso === 0 || !tieneNotas) return null;
   return Number(((sumaPts / sumaPeso) * 500).toFixed(1));
 }
 
@@ -94,13 +91,14 @@ function calcPonderado(materias, cursandoData) {
   return sumCred > 0 ? { valor: (sumPond / sumCred).toFixed(1), creditos: sumCred } : null;
 }
 
-function CorteItemRow({ item, idx, onChange, onRemove, max }) {
+function CorteItemRow({ item, onChange, onRemove, max }) {
+  const fieldId = useId();
   return (
     <div className={styles.itemRow}>
       <div className={styles.itemIdentity}>
-        <span className={styles.itemDot}>{idx + 1}</span>
         <input
           type="text"
+          aria-label="Nombre de la evaluación"
           className={styles.itemNameInput}
           value={item.nombre}
           placeholder="Nombre de la evaluación"
@@ -108,18 +106,20 @@ function CorteItemRow({ item, idx, onChange, onRemove, max }) {
         />
       </div>
       <div className={styles.inputGroup}>
-        <label>Puntos posibles</label>
+        <label htmlFor={`${fieldId}-max`}>Puntos posibles</label>
         <input
+          id={`${fieldId}-max`}
           type="number" min={1} max={500} step="0.1"
           className={styles.pesoInput}
           value={item.notaMax ?? ""}
-          placeholder="Ej. 50"
+          placeholder="—"
           onChange={e => onChange({ ...item, notaMax: e.target.value })}
         />
       </div>
       <div className={styles.inputGroup}>
-        <label>Puntos obtenidos</label>
+        <label htmlFor={`${fieldId}-earned`}>Puntos obtenidos</label>
         <input
+          id={`${fieldId}-earned`}
           type="number" min={NOTA_MIN} max={item.notaMax || max} step="0.1"
           className={styles.notaInput}
           value={item.nota}
@@ -127,7 +127,7 @@ function CorteItemRow({ item, idx, onChange, onRemove, max }) {
           onChange={e => onChange({ ...item, nota: e.target.value })}
         />
       </div>
-      <button className={styles.removeBtn} onClick={onRemove} aria-label="Eliminar evaluación" title="Eliminar item"><IconClose size={11} /></button>
+      <button type="button" className={styles.removeBtn} onClick={onRemove} aria-label="Eliminar evaluación" title="Eliminar evaluación"><IconTrash size={15} /></button>
     </div>
   );
 }
@@ -161,7 +161,7 @@ function CorteRow({ corte, idx, onChange, onRemove, canRemove }) {
           <div className={styles.inputGroup}>
             <label>Puntos del corte</label>
             <input
-              type="number" min={1} max={500}
+              aria-label="Puntos del corte" type="number" min={1} max={500}
               className={styles.pesoInput}
               value={corte.peso}
               onChange={e => onChange({ ...corte, peso: e.target.value })}
@@ -181,17 +181,17 @@ function CorteRow({ corte, idx, onChange, onRemove, canRemove }) {
               </div>
             )}
             {(corte.items || []).length === 0 && (
-              <p className={styles.itemsEmpty}>Todavía no hay evaluaciones en este corte.</p>
+              <p className={styles.itemsEmpty}>Empieza con la primera evaluación de este corte.</p>
             )}
             {(corte.items || []).map((item, i) => (
               <CorteItemRow
-                key={i} item={item} idx={i}
+                key={i} item={item}
                 max={cortePeso || 500}
                 onChange={val => updateItem(i, val)}
                 onRemove={() => removeItem(i)}
               />
             ))}
-            <button className={styles.addItemBtn} onClick={addItem}><IconPlus size={11} /> Agregar evaluación</button>
+            <button type="button" className={styles.addItemBtn} onClick={addItem}><IconPlus size={14} /> Agregar evaluación</button>
           </div>
 
           {corteNota !== null && (
@@ -199,8 +199,8 @@ function CorteRow({ corte, idx, onChange, onRemove, canRemove }) {
               <div className={styles.corteTotalInfo}>
                 <span className={styles.corteTotalLabel}>Puntos obtenidos</span>
                 <span className={styles.corteTotalVal} style={{ color: colorNota(cortePct) }}>
-                  {corteNota}
-                  <span className={styles.corteTotalMax}> / {cortePeso || "—"} pts</span>
+                  {pointsFormat.format(corteNota)}
+                  <span className={styles.corteTotalMax}>{cortePeso > 0 ? ` de ${pointsFormat.format(cortePeso)} pts` : " pts"}</span>
                 </span>
               </div>
               <span className={`${styles.corteTotalStatus} ${metaOk ? styles.corteStatusOk : styles.corteStatusLow}`}>
@@ -213,9 +213,9 @@ function CorteRow({ corte, idx, onChange, onRemove, canRemove }) {
   );
 }
 
-function MateriaCard({ materia, data, onChange, colors, borderRadius, horarioClase, colorIndex }) {
+function MateriaCard({ materia, data, onChange, borderRadius, horarioClase, materiaColor }) {
   const [expanded, setExpanded] = useState(false);
-  const [profesorExpanded, setProfesorExpanded] = useState(false);
+  const detailId = useId();
   const [activeCorte, setActiveCorte] = useState(0);
   const rawData = data || {
     profesor: "", grupo: "", salon: "",
@@ -229,6 +229,8 @@ function MateriaCard({ materia, data, onChange, colors, borderRadius, horarioCla
 
   const notaFinal = calcNotaFinal(d.cortes);
   const paso   = notaFinal !== null && Number(notaFinal) >= NOTA_PASS;
+  const cortesConNota = d.cortes.filter(corte => calcCorteNota(corte.items) !== null).length;
+  const todosConNota = cortesConNota === d.cortes.length;
 
   const updateCorte = (i, val) => {
     const c = [...d.cortes];
@@ -248,19 +250,15 @@ function MateriaCard({ materia, data, onChange, colors, borderRadius, horarioCla
   const autoGrupo = horarioClase?.grupo || "";
   const autoSalon = horarioClase?.salonLabel || "";
 
-  const cardColor = paso ? (colors?.aprobada || APPROVED_GREEN)
-    : notaFinal !== null ? "#e07070"
-    : (colors?.cursando || "#c8a96e");
-
   return (
     <div
       className={styles.card}
-      style={{ "--card-color": cardColor, "--card-outline": outlineColorFor(colorIndex), borderRadius: `${borderRadius ?? 12}px` }}
+      style={{ borderRadius: `${borderRadius ?? 12}px` }}
     >
-      <button className={styles.cardHeader} onClick={() => setExpanded(v => !v)} aria-expanded={expanded}>
+      <button type="button" className={styles.cardHeader} onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls={detailId}>
         <div className={styles.cardMeta}>
           <div className={styles.cardTop}>
-            <span className={styles.cardId}>{materia.id}</span>
+            <span className={styles.cardId} style={{ "--materia-color": materiaColor }}>{materia.id}</span>
             <span className={styles.cardCreditos}>{materia.creditos} cr</span>
           </div>
           <p className={styles.cardNombre}>{materia.nombre}</p>
@@ -270,56 +268,35 @@ function MateriaCard({ materia, data, onChange, colors, borderRadius, horarioCla
               {(d.grupo || autoGrupo) ? <span>· Grupo {d.grupo || autoGrupo}</span> : null}
             </p>
           )}
+          {cortesConNota > 0 && (
+            <span className={styles.cardProgress}>
+              {todosConNota ? <IconCheck size={13} /> : <IconGrades size={13} />}
+              {todosConNota ? "Hay notas en todos los cortes" : `${cortesConNota} de ${d.cortes.length} cortes con notas`}
+            </span>
+          )}
         </div>
         <div className={styles.cardRight}>
           {notaFinal !== null ? (
             <div className={styles.notaDisplay}>
-              <span className={styles.notaNum} style={{ color: cardColor }}>{notaFinal}</span>
-              <span className={styles.notaMax}>/{NOTA_MAX}</span>
+              <span className={styles.notaScore}>
+                <strong className={styles.notaNum}>{pointsFormat.format(notaFinal)}</strong>{" "}
+                <span className={styles.notaMax}>de {NOTA_MAX} pts</span>
+              </span>
               <span className={styles.notaStatus}>{paso ? "Aprueba" : "Pierde"}</span>
             </div>
           ) : (
-            <span className={styles.notaEmpty}>Sin notas</span>
+            <span className={styles.notaEmpty}>Sin notas aún</span>
           )}
-           <span className={styles.expandIcon}>{expanded ? <IconChevronUp size={10} /> : <IconChevronDown size={10} />}</span>
+          <span className={styles.expandIcon} aria-hidden="true"><IconChevronDown size={14} /></span>
         </div>
       </button>
 
-      {expanded && (
-        <div className={styles.cardBody}>
-          <button
-            type="button"
-            className={styles.profesorToggle}
-            aria-expanded={profesorExpanded}
-            onClick={() => setProfesorExpanded(value => !value)}
-          >
-            <span>{profesorExpanded ? "−" : "+"} {d.profesor || d.grupo || d.salon ? "Información del profesor" : "Agregar información del profesor"}</span>
-            {profesorExpanded ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
-          </button>
-          {profesorExpanded && <div className={styles.infoRow}>
-            <div className={styles.inputGroup}>
-              <label>Profesor</label>
-              <input type="text" className={styles.textInput}
-                value={d.profesor} placeholder={autoProf || "Nombre del profesor"}
-                onChange={e => onChange({ ...d, profesor: e.target.value })} />
-            </div>
-            <div className={styles.inputGroup}>
-              <label>Grupo</label>
-              <input type="text" className={styles.textInput}
-                value={d.grupo} placeholder={autoGrupo || "01, A, ..."}
-                onChange={e => onChange({ ...d, grupo: e.target.value })} />
-            </div>
-            <div className={styles.inputGroup}>
-              <label>Salón</label>
-              <input type="text" className={styles.textInput}
-                value={d.salon} placeholder={autoSalon || "Salón"}
-                onChange={e => onChange({ ...d, salon: e.target.value })} />
-            </div>
-          </div>}
-
+      <div id={detailId} hidden={!expanded}>
+        {expanded && (
+          <section className={styles.materiaDetail} aria-label={`Detalle de ${materia.nombre}`}>
           <div className={styles.cortesSection}>
             <div className={styles.sectionHeader}>
-              <span className={styles.sectionLabel}>Notas por corte</span>
+              <h4 className={styles.materiaSectionTitle}>Cortes</h4>
               {d.cortes.length < 3 && (
                  <button className={styles.addBtn} onClick={addCorte}><IconPlus size={11} /> Corte</button>
               )}
@@ -336,9 +313,8 @@ function MateriaCard({ materia, data, onChange, colors, borderRadius, horarioCla
                     aria-pressed={selectedCorte}
                     onClick={() => setActiveCorte(i)}
                   >
-                    <span className={styles.corteTabName}>Corte {String(i + 1).padStart(2, "0")}</span>
-                    <strong>{corteNota === null ? "Sin nota" : corteNota}</strong>
-                    <span className={styles.corteTabMeta}>{c.peso} pts</span>
+                    <span className={styles.corteTabName}>{c.nombre || `Corte ${i + 1}`}</span>
+                      <span className={styles.corteTabMeta}>{corteNota === null ? `${pointsFormat.format(c.peso)} pts posibles` : `${pointsFormat.format(corteNota)} de ${pointsFormat.format(c.peso)} pts`}</span>
                   </button>
                 );
               })}
@@ -359,31 +335,33 @@ function MateriaCard({ materia, data, onChange, colors, borderRadius, horarioCla
                 </p>
               ) : null;
             })()}
-            {notaFinal !== null && (
-              <div className={styles.notaFinalRow}>
-                <span className={styles.notaFinalLabel}>Nota definitiva</span>
-                <span className={styles.notaFinalVal} style={{ color: cardColor }}>
-                  {notaFinal}
-                  <span className={styles.notaFinalSub}>/{NOTA_MAX}</span>
-                </span>
-                <span className={styles.notaFinalEquiv}>
-                  = {(Number(notaFinal) / 100).toFixed(2)} /5.0
-                </span>
-                <span
-                  className={styles.notaFinalBadge}
-                  style={{
-                    background: paso ? "rgba(110,200,138,0.15)" : "rgba(224,112,112,0.15)",
-                    color: cardColor,
-                  }}
-                >
-                   {paso ? <><IconCheck size={12} /> Aprueba</> : <><IconX size={12} /> Pierde</>}
-                </span>
-              </div>
-            )}
           </div>
-
-        </div>
-      )}
+          <details className={styles.materiaDetails}>
+            <summary>Profesor, grupo y salón</summary>
+            <div className={styles.infoRow}>
+              <div className={styles.inputGroup}>
+                <label>Profesor</label>
+                <input type="text" className={styles.textInput}
+                  aria-label="Profesor" value={d.profesor} placeholder={autoProf || "Nombre del profesor"}
+                  onChange={e => onChange({ ...d, profesor: e.target.value })} />
+              </div>
+              <div className={styles.inputGroup}>
+                <label>Grupo</label>
+                <input type="text" className={styles.textInput}
+                  aria-label="Grupo" value={d.grupo} placeholder={autoGrupo || "01, A, ..."}
+                  onChange={e => onChange({ ...d, grupo: e.target.value })} />
+              </div>
+              <div className={styles.inputGroup}>
+                <label>Salón</label>
+                <input type="text" className={styles.textInput}
+                  aria-label="Salón" value={d.salon} placeholder={autoSalon || "Salón"}
+                  onChange={e => onChange({ ...d, salon: e.target.value })} />
+              </div>
+            </div>
+          </details>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -415,6 +393,7 @@ export default function CursandoView({
     const horarioMaterias = fromHorario.map(id => materiaMap[id]);
     return [...manual, ...horarioMaterias];
   }, [malla, horarioClases, materiaMap]);
+  const materiaColors = useMemo(() => buildColorMap(materiasCursando), [materiasCursando]);
 
   const getHorarioForMateria = (materiaId) => {
     return horarioClases.find(c => c.materiaId === materiaId);
@@ -438,7 +417,6 @@ export default function CursandoView({
   }, [data, onSave]);
 
   const ponderado = calcPonderado(materiasCursando, data);
-  const colors       = user?.themeColors || {};
   const borderRadius = user?.borderRadius ?? 12;
   const totalCreditos = materiasCursando.reduce((a, m) => a + m.creditos, 0);
   const totalPuntosMateria = materiasCursando.reduce((totales, materia) => {
@@ -471,39 +449,43 @@ export default function CursandoView({
         <NotasView malla={malla} notas={notas} onSave={onSaveNotas} user={user} />
       ) : (
       <>
-      <div className={styles.header}>
+      <header className={styles.header}>
         <div>
           <h2 className={styles.title}>Semestre actual</h2>
           <p className={styles.subtitle}>
-            {materiasCursando.length} materia{materiasCursando.length !== 1 ? "s" : ""} cursando
-            · {totalCreditos} créditos
+            <strong>{materiasCursando.length}</strong> {materiasCursando.length === 1 ? "materia en curso" : "materias en curso"}
+            {" · "}<strong>{totalCreditos}</strong> {totalCreditos === 1 ? "crédito" : "créditos"}
           </p>
         </div>
-        {saved && (
-          <span className={styles.saveBtnDone}>
-            <IconCheck size={13} /> Guardado
-          </span>
-        )}
-      </div>
+        <span className={styles.saveBtnDone} role="status">
+          {saved && <><IconCheck size={14} /> Cambios guardados</>}
+        </span>
+      </header>
 
       {ponderado && (
-        <div className={styles.ponderadoBanner} style={{ borderColor: colorNota(ponderado.valor) }}>
+        <section className={styles.ponderadoBanner} aria-label="Ponderado semestral">
           <div>
-            <p className={styles.ponderadoLabel}>Ponderado semestral</p>
-            <p className={styles.ponderadoFormula}>
-              Σ(nota × créditos) ÷ {ponderado.creditos} cr cursados con nota
+            <h3 className={styles.ponderadoLabel}>Ponderado semestral</h3>
+            <p className={styles.ponderadoCoverage}>
+              {ponderado.creditos === totalCreditos ? (
+                <><IconCheck size={14} /> Ya cuentan todos tus créditos</>
+              ) : (
+                <>Incluye <strong>{ponderado.creditos} de {totalCreditos} créditos</strong> del semestre</>
+              )}
             </p>
           </div>
           <div className={styles.ponderadoRight}>
-            <span className={styles.ponderadoVal} style={{ color: colorNota(ponderado.valor) }}>
-              {ponderado.valor}
+            <span className={styles.ponderadoScore}>
+              <strong className={styles.ponderadoVal} style={{ color: colorNota(ponderado.valor) }}>
+                {pointsFormat.format(ponderado.valor)}
+              </strong>{" "}
+              <span className={styles.ponderadoMax}>de {NOTA_MAX} pts</span>
             </span>
-            <span className={styles.ponderadoMax}>/{NOTA_MAX}</span>
             <span className={styles.ponderadoEquiv}>
-              = {(Number(ponderado.valor) / 100).toFixed(2)} /5.0
+              Equivale a <strong>{gradeScaleFormat.format(Number(ponderado.valor) / 100)} de 5,00</strong>
             </span>
           </div>
-        </div>
+        </section>
       )}
 
       {materiasCursando.length === 0 && (
@@ -515,16 +497,15 @@ export default function CursandoView({
       )}
 
       <div className={styles.cardsList}>
-        {materiasCursando.map((mat, colorIndex) => (
+        {materiasCursando.map(mat => (
           <MateriaCard
             key={mat.id}
             materia={mat}
+            materiaColor={materiaColors[mat.id]}
             data={data[mat.id]}
             onChange={val => handleChange(mat.id, val)}
-            colors={colors}
             borderRadius={borderRadius}
             horarioClase={getHorarioForMateria(mat.id)}
-            colorIndex={colorIndex}
           />
         ))}
       </div>
