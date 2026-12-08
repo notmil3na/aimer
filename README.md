@@ -11,9 +11,15 @@ Funcionalidades
 -----------------------
 
 Malla Curricular — Visualización del pensum y progreso de la carrera.
+
 Horario Académico — Organización de clases semanales.
+
 Calificaciones — Registro de notas y cálculo de ponderados académicos.
+
 Asignaciones — Gestión de tareas. 
+
 Semestre — Seguimiento de asignaturas y rendimiento académico. 
+
 Comunidad — Colaboración entre estudiantes.
+
 Acceso sin conexión — Reducción de la dependencia de una conexión a internet. 
